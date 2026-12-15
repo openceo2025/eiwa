@@ -375,7 +375,7 @@ test("a takedown removes the body from every view and leaves the chain whole", a
   const tree = newTree();
   const { id } = stored(await tree.remember(chatgptDraft()));
   stored(await tree.remember(sshDraft()));
-  assert.equal(tree.takedown(id.slice(0, 12)).ok, false);
+  assert.equal(tree.takedown(id.slice(0, 12), "requested by the writer").ok, false);
   assert.equal(tree.takedown(id, "requested by the writer").ok, true);
 
   assert.match(text(tree.open(id)), /was taken down/);

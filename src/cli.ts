@@ -19,7 +19,11 @@ const USAGE = `eiwa: a shared memory tree for AI agents
   eiwa held                               drafts waiting for a person
   eiwa release <id>                       let a held draft into the tree
   eiwa discard <id>                       drop a held draft
-  eiwa takedown <full id> [--note <text>] remove a record's body and evidence; its hash stays
+  eiwa takedown <full id> --note <why>    remove a record's body and evidence; its hash stays, and
+                                          the line with the reason travels to every node met later
+  eiwa node                               this node's id
+  eiwa merge <folder of another node>     meet another node on this machine: take the chains and
+                                          records this node lacks, checking each again
 
 The tree lives in ./data next to this program, or in the directory named by EIWA_DATA_DIR.`;
 
@@ -149,6 +153,11 @@ export async function run(argv: string[]): Promise<number> {
       return show(tree.discard(need(positional[0], "the id")));
     case "takedown":
       return show(tree.takedown(need(positional[0], "the full id"), options.get("note")?.[0]));
+    case "node":
+      console.log(tree.store.node.id);
+      return 0;
+    case "merge":
+      return show(tree.merge(resolve(need(positional[0], "the folder of the other node"))));
     default:
       console.error(`unknown command: ${command}\n\n${USAGE}`);
       return 1;

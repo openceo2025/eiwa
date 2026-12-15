@@ -297,7 +297,7 @@ test("a recheck runs at most once a day, and a result that changes marks the rec
     assert.doesNotMatch(text(tree.open(id)), /grounds changed/);
     assert.equal(tree.store.verify().ok, true);
 
-    assert.equal(tree.takedown(id).ok, true);
+    assert.equal(tree.takedown(id, "the page moved").ok, true);
     clock.now = new Date("2026-12-12T12:00:00Z");
     assert.deepEqual(await tree.recheck(id), {
       ok: false,

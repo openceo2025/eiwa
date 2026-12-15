@@ -167,7 +167,7 @@ test("a takedown removes the body and its evidence and keeps the chain whole", (
   assert.equal(report.ok, true, report.problems.join("; "));
   assert.equal(report.takenDown, 1);
   assert.throws(() => store.append(first.id, first.body, new Map(), NOW), /taken down/);
-  assert.equal(store.takedown(first.id, NOW).seq, 3);
+  assert.equal(store.takedown(first.id, NOW, "asked again").seq, 3);
 });
 
 test("a write that never finished is dropped by the next one", () => {
@@ -274,7 +274,7 @@ test("a recheck line carries what a run of a check found", () => {
   assert.equal(report.ok, true, report.problems.join("; "));
 
   assert.throws(() => store.appendRechecks(`m:${"1".repeat(64)}`, [{ check: 0, outcome: "pass" }], NOW), /no such record/);
-  store.takedown(item.id, NOW);
+  store.takedown(item.id, NOW, "no longer true");
   assert.throws(() => store.appendRechecks(item.id, [{ check: 0, outcome: "pass" }], NOW), /taken down/);
   assert.equal(store.verify().ok, true);
 });

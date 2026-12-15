@@ -4,7 +4,8 @@ import { decodeText, lintEvidenceContent, lintMemory, type LintIssue } from "./l
 import { noStanding, recall, standings, witnessTarget, type RecallHit, type Standing, type StoredRecord } from "./recall.ts";
 import { FRAME, FRAME_MANY, renderL0, renderL1, renderL2, shortId, type CheckRun, type Strength } from "./render.ts";
 import { claimsOf, isRecord, LIMITS, placeholders, validateMemory, VERSION, type Issue, type Memory } from "./schema.ts";
-import { isoSeconds, Store, StoreError } from "./store.ts";
+import { shortNode } from "./node.ts";
+import { isoSeconds, NOTE_PATTERN, Store, StoreError, type MergeReport } from "./store.ts";
 import { matchQuote, pageText } from "./text.ts";
 import { DEFAULT_POLICY, Web, type WebPolicy, type WebResponse } from "./web.ts";
 
@@ -491,11 +492,15 @@ export class Tree {
     if ("error" in found) return { ok: false, issues: [{ path: "id", message: found.error }] };
     const { id } = found;
     if (![0, 1, 2].includes(level)) return { ok: false, issues: [{ path: "level", message: "must be 0, 1 or 2" }] };
-    if (this.store.isTakenDown(id)) {
-      return { ok: true, text: `[eiwa] ${shortId(id)} was taken down. Its hash remains in the record book.` };
-    }
+    if (this.store.isTakenDown(id)) return { ok: true, text: this.takedownTrail(id) };
     const memory = records.find((record) => record.id === id)?.memory;
-    if (!memory) return { ok: false, issues: [{ path: "id", message: "the body of this record is missing; run verify" }] };
+    if (!memory) {
+      const place = this.store.placeOf(id);
+      if (place && place.node !== this.store.node.id) {
+        return { ok: true, text: `[eiwa] ${shortId(id)} is known from the chain of ${shortNode(place.node)}, but this node does not hold its body.` };
+      }
+      return { ok: false, issues: [{ path: "id", message: "the body of this record is missing; run verify" }] };
+    }
     const all = this.standings(records);
     const standing = all.get(id) ?? noStanding();
     const strength = this.strengthOf(memory);
@@ -583,14 +588,22 @@ export class Tree {
       const found = this.store.resolveId(idText);
       if ("error" in found) return { ok: false, issues: [{ path: "id", message: found.error }] };
       const { id } = found;
-      const entry = this.store.entryOf(id);
-      about = [`${id}`, `  received as seq ${entry?.seq} at ${entry?.received_at}`];
-      if (this.store.isTakenDown(id)) about.push("  taken down: the body and its evidence were removed; the hash remains");
-      else {
+      const place = this.store.placeOf(id);
+      const chain = place === undefined || place.node === this.store.node.id ? "" : ` in the chain of ${shortNode(place.node)}`;
+      about = [`${id}`, `  received as seq ${place?.entry.seq}${chain} at ${place?.entry.received_at}`];
+      const takedowns = this.store.takedownsOf(id);
+      if (takedowns.some((placed) => placed.node === this.store.node.id)) {
+        about.push("  taken down: the body and its evidence were removed; the hash remains");
+      }
+      for (const { node, entry } of takedowns.filter((placed) => placed.node !== this.store.node.id)) {
+        about.push(`  taken down by node ${shortNode(node)} at ${entry.received_at}; reason: ${JSON.stringify(entry.note ?? "(none recorded)")}`);
+      }
+      if (takedowns.length === 0) {
         try {
           const memory = this.store.body(id);
-          if (!memory) about.push("  PROBLEM: the body is missing");
-          else {
+          if (!memory) {
+            about.push(chain === "" ? "  PROBLEM: the body is missing" : "  this node does not hold the body");
+          } else {
             about.push("  the stored body matches the id");
             const strength = this.strengthOf(memory);
             (memory.evidence ?? []).forEach((item, i) => {
@@ -623,6 +636,8 @@ export class Tree {
       `entries ${report.entries}; records ${report.memories}; taken down ${report.takenDown}`,
       `evidence bodies held ${report.evidence.held}; hash only ${report.evidence.hashOnly}`,
       `head ${report.head}`,
+      `node ${report.node}; copies of other chains ${report.copies.chains}; records known without body ${report.withoutBody}`,
+      ...report.forked.map((node) => `- MARKED: node ${node} was seen with two different histories; the evidence is in forks/`),
       ...report.problems.map((problem) => `- ${problem}`),
       ...about,
     ];
@@ -721,12 +736,15 @@ export class Tree {
     return { ok: true, text: `discarded ${found.id}` };
   }
 
-  /** Removes a record's body and evidence. Takes the full id, because it cannot be undone. */
-  takedown(id: string, note?: string): TextResult {
+  /**
+   * Removes a record's body and evidence from this node. Takes the full id, because it cannot be
+   * undone, and the reason, because the line travels to every node that meets this one (SPEC.md 17.6).
+   */
+  takedown(id: string, note: string | undefined): TextResult {
     this.store.refresh();
     if (!/^m:[0-9a-f]{64}$/.test(id)) return { ok: false, issues: [{ path: "id", message: "takedown takes the full id" }] };
-    if (note !== undefined && !/^[\u0020-\u007e]{1,200}$/.test(note)) {
-      return { ok: false, issues: [{ path: "note", message: "must be 1 to 200 printable ASCII characters" }] };
+    if (note === undefined || !NOTE_PATTERN.test(note)) {
+      return { ok: false, issues: [{ path: "note", message: "say why, in 1 to 200 printable ASCII characters" }] };
     }
     try {
       const entry = this.store.takedown(id, this.clock(), note);
@@ -735,6 +753,68 @@ export class Tree {
       if (error instanceof StoreError) return { ok: false, issues: [{ path: "id", message: error.message }] };
       throw error;
     }
+  }
+
+  /** What is shown of a record that was taken down: that it was, by which node, when and why. */
+  private takedownTrail(id: string): string {
+    const lines = [FRAME, `[eiwa] ${shortId(id)} was taken down. Its hash remains in the record book.`];
+    for (const { node, entry } of this.store.takedownsOf(id)) {
+      const who = node === this.store.node.id ? `${shortNode(node)} (this node)` : shortNode(node);
+      const reason = entry.note === undefined ? "(none recorded)" : JSON.stringify(entry.note);
+      lines.push(`  taken down by node ${who} at ${entry.received_at}; reason: ${reason}`);
+    }
+    return lines.join("\n");
+  }
+
+  /**
+   * Meets another node through its folder (SPEC.md 17.12): takes the chains and record bodies it
+   * lacks, checks every body again as if it were written here, and writes the meeting into its
+   * own chain. Drafts held on the other node and evidence bodies are not taken.
+   */
+  merge(dir: string): TextResult {
+    const now = this.clock();
+    let report: MergeReport;
+    try {
+      report = this.store.merge(dir, now, (canonical, known) => this.acceptFromPeer(canonical, known, now));
+    } catch (error) {
+      if (error instanceof StoreError) return { ok: false, issues: [{ path: "dir", message: error.message }] };
+      throw error;
+    }
+    const lines = [`met ${report.peer}`];
+    for (const chain of report.chains) {
+      const count = `${chain.lines} line${chain.lines === 1 ? "" : "s"}`;
+      lines.push(`  chain ${shortNode(chain.node)}: ${chain.status}, ${count}${chain.reason ? `; ${chain.reason}` : ""}`);
+    }
+    lines.push(`records taken ${report.taken.length}; refused ${report.refused.length}; body held by neither ${report.missing.length}`);
+    for (const { id, reason } of report.refused) lines.push(`  refused ${shortId(id)}: ${reason}`);
+    lines.push(report.meet ? `meet written as seq ${report.meet.seq}` : "no meet written: the other node's own chain was refused");
+    return { ok: true, text: lines.join("\n") };
+  }
+
+  /**
+   * A body from another node is checked here again (SPEC.md 17.4): that another node let it in is
+   * no reason to. A body that would be held is not taken, because holding happens on the writer's
+   * node. Whether quotes are in the evidence is not checked here: evidence bodies are not passed on.
+   */
+  private acceptFromPeer(canonical: string, known: ReadonlySet<string>, now: Date): string | null {
+    let body: unknown;
+    try {
+      body = JSON.parse(canonical);
+      if (canonicalize(body as Json) !== canonical) return "the body is not in canonical form";
+    } catch {
+      return "the body cannot be read as canonical JSON";
+    }
+    if (Buffer.byteLength(canonical) > LIMITS.bodyBytes) return `a record is limited to ${LIMITS.bodyBytes} bytes`;
+    const invalid = validateMemory(body, now);
+    if (invalid.length > 0) return `not a valid record: ${invalid.slice(0, 3).map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`;
+    const memory = body as Memory;
+    if ((memory.links ?? []).some((link) => !known.has(link.target))) return "it links to a record that no chain here has received";
+    const lint = lintMemory(memory);
+    const rejects = lint.filter((issue) => issue.severity === "reject");
+    if (rejects.length > 0) return `it does not pass the checks: ${rejects.slice(0, 3).map((issue) => `${issue.path} ${issue.rule}`).join("; ")}`;
+    const holds = lint.filter((issue) => issue.severity === "hold");
+    if (holds.length > 0) return `it would be held for a person here: ${holds.slice(0, 3).map((issue) => `${issue.path} ${issue.rule}`).join("; ")}`;
+    return null;
   }
 }
 
