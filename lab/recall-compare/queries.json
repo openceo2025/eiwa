@@ -1,0 +1,22 @@
+{
+  "about": "Questions for the records in the eiwa tree on 2026-12-15 (9 records). Written by one model (claude-opus-5-5) that had read the records, so they are easier than real questions. Each question lists the records that count as a right answer by the first 8 hex digits of their id.",
+  "questions": [
+    { "right": ["46ef66f0"], "en": "git commit with a multi-line message from PowerShell", "ja": "PowerShell から git commit に複数行のコミットメッセージを渡したい", "hard": "a commit description spanning several lines gets mangled when written inline in the Windows shell" },
+    { "right": ["08d40550"], "en": "are ONNX embedding outputs bit-identical when sentences are batched with padding", "ja": "埋め込みモデルをバッチで計算すると結果が1件ずつのときと少し変わる", "hard": "computing several sentences together gives slightly different numbers than one at a time" },
+    { "right": ["1213f638"], "en": "which JavaScript package runs a text embedding model in Node.js on CPU", "ja": "Node.js で Python なしに埋め込みモデルを動かすライブラリを選ぶ", "hard": "running a sentence vector model inside a JavaScript server process without another language runtime" },
+    { "right": ["1564421b"], "en": "what does gte-multilingual-base need to load with transformers on CPU", "ja": "Hugging Face の多言語埋め込みモデルを transformers で読み込む前に必要なこと", "hard": "preparing to load a many-language vector model from a model hub on a machine without a GPU" },
+    { "right": ["8af6b62c"], "en": "is the Gemma embedding model license Apache 2.0", "ja": "Gemma の埋め込みモデルのライセンスを確かめる", "hard": "whether the terms of a Google open model allow using it as a fixed part of a project" },
+    { "right": ["e8b3f366", "c055c203"], "en": "what options does Node.js pass to a custom lookup function for socket.connect", "ja": "Node.js の lookup 関数に渡される options を調べる", "hard": "what a hand-written name resolver receives when a network connection is opened in the server runtime" },
+    { "right": ["c055c203", "e8b3f366"], "en": "custom DNS lookup in a Node.js http request to block private addresses", "ja": "Node.js の HTTP リクエストで独自の DNS lookup を使い、プライベートアドレスを拒否する", "hard": "refusing to connect to hosts whose name resolves to an internal address in a server-side JavaScript request" },
+    { "right": ["fd71e5eb"], "en": "check if an IP address is in a private range with Node.js BlockList", "ja": "Node.js でアドレスが私用の範囲に入っているかを BlockList で調べる", "hard": "testing whether a resolved address belongs to a forbidden range, including IPv4 written as IPv6" },
+    { "right": ["1a6a5975"], "en": "double quotes disappear when passing JSON to a native program from PowerShell", "ja": "PowerShell から外部コマンドに JSON を渡すとダブルクォートが消える", "hard": "quote marks inside a structured text argument get lost when the Windows shell starts another program" }
+  ],
+  "unrelated": [
+    "baking bread with a sourdough starter",
+    "猫の名前の決め方",
+    "booking a train ticket to Osaka",
+    "writing a haiku about autumn",
+    "Roblox でアバターのアニメーションを作る",
+    "Excel でピボットテーブルを作る"
+  ]
+}

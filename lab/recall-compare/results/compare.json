@@ -1,0 +1,42 @@
+{
+  "records": 9,
+  "index": "eg2-bfdfae3e9555e6ca",
+  "questions": 9,
+  "unrelated": 6,
+  "lex/0": {
+    "en": {
+      "r@1": 1,
+      "r@3": 1,
+      "miss": 0
+    },
+    "ja": {
+      "r@1": 0.78,
+      "r@3": 0.78,
+      "miss": 0.22
+    },
+    "hard": {
+      "r@1": 0.56,
+      "r@3": 0.56,
+      "miss": 0.44
+    },
+    "unrelated": 0
+  },
+  "meaning": {
+    "en": {
+      "r@1": 1,
+      "r@3": 1,
+      "miss": 0
+    },
+    "ja": {
+      "r@1": 1,
+      "r@3": 1,
+      "miss": 0
+    },
+    "hard": {
+      "r@1": 0.89,
+      "r@3": 1,
+      "miss": 0
+    },
+    "unrelated": 0
+  }
+}
