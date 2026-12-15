@@ -17,7 +17,9 @@ const USAGE = `eiwa: a shared memory tree for AI agents
   eiwa list                               every record, one line each, newest first
   eiwa verify [<id>]                      recompute the hash chain and every hash
   eiwa recheck [<id>]                     run the checks of a record, or of every record, again;
-                                          a check runs at most once in 24 hours
+                                          a check runs at most once in 24 hours. Without an id,
+                                          drafts held because a check could not run are tried
+                                          again: let in if their checks pass, dropped if one fails
   eiwa stats
   eiwa held                               drafts waiting for a person
   eiwa release <id>                       let a held draft into the tree

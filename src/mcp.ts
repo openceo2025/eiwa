@@ -216,7 +216,7 @@ const TOOLS = [
         checks: {
           type: "array",
           description:
-            "Ways the tree can test the record against a public URL. The tree runs each check once when it receives the record and does not accept the record if a check does not pass then. It runs them again when its operator asks, at most once a day per check, keeps every run in the record book, and marks the record when a result changes.",
+            "Ways the tree can test the record against a public URL. The tree runs each check once when it receives the record and does not accept the record if a check fails then; if a check cannot be run then (the site is down or unreachable), the record is held and its checks run again at the next recheck, which lets it in if they pass and refuses it if one fails. It runs them again when its operator asks, at most once a day per check, keeps every run in the record book, and marks the record when a result changes.",
           items: {
             type: "object",
             additionalProperties: false,

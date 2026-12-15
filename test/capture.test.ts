@@ -334,3 +334,99 @@ test("a held draft runs its checks when a person releases it", async () => {
     assert.equal(tree.heldList(), "nothing is held.");
   });
 });
+
+/** A draft whose check reads a second page of the site, so the check can break while the capture works. */
+function checkedAt(site: Site, expect: Record<string, unknown> = { status: 200 }): Record<string, any> {
+  return draft(site, QUOTE, {
+    symbols: [...draft(site).symbols, { type: "url", value: `${site.origin}/status` }],
+    checks: [{ op: "fetch", url: 2, expect }],
+  });
+}
+
+function heldId(result: RememberResult): string {
+  assert.equal(result.status, "held", describeRemember(result).text);
+  return result.status === "held" ? result.id : "";
+}
+
+test("a check that cannot run holds the draft, and a later recheck lets it in when the check passes (SPEC 13.13)", async () => {
+  await withSite(async (site) => {
+    const clock = { now: NOW };
+    const tree = treeFor(tempDir(), clock);
+    // A redirect to itself: the check cannot be run.
+    site.routes.set("/status", redirect("/status"));
+    const result = await tree.remember(checkedAt(site));
+    const id = heldId(result);
+    assert.equal(result.status === "held" && result.reasons.every((reason) => reason.rule === "check-error"), true);
+    assert.match(describeRemember(result).text, /^held because a check could not be run; it is let in if its checks pass at a later recheck/);
+    assert.match(describeRemember(result).text, /- checks\[0\]: could not be run: error; more than \d+ redirects/);
+    assert.equal(tree.store.count(), 0);
+    assert.match(tree.heldList(), new RegExp(`${id}[\\s\\S]*checks\\[0\\]: could not be run: error`));
+
+    // Still down: the draft stays held, and nothing is written in the record book.
+    clock.now = new Date("2026-12-07T10:00:00Z");
+    assert.match(text(await tree.recheck()), new RegExp(`^held ${id.slice(0, 14)} checks\\[0\\]: could not be run: error`));
+    assert.equal(tree.store.count(), 0);
+    assert.match(tree.heldList(), new RegExp(id));
+
+    // Back up: the next recheck lets it in, with the run of that moment as its baseline.
+    clock.now = new Date("2026-12-07T11:00:00Z");
+    site.routes.set("/status", page("ok", "text/plain"));
+    assert.match(text(await tree.recheck()), new RegExp(`^held ${id.slice(0, 14)}: its checks pass now; remembered as seq 1`));
+    assert.equal(tree.heldList(), "nothing is held.");
+    // One memory line and its baseline recheck line.
+    assert.equal(tree.store.count(), 2);
+    assert.deepEqual(tree.records().map((record) => record.id), [id]);
+    const runs = tree.store.rechecksOf(id);
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0]?.received_at, "2026-12-07T11:00:00Z");
+    assert.equal(runs[0]?.result?.outcome, "pass");
+    assert.equal(tree.store.verify().ok, true);
+  });
+});
+
+test("a draft held because a check could not run is refused and dropped when the check fails later", async () => {
+  await withSite(async (site) => {
+    const tree = treeFor(tempDir());
+    site.routes.set("/status", redirect("/status"));
+    const id = heldId(await tree.remember(checkedAt(site)));
+
+    site.routes.set("/status", page("gone", "text/plain", 410));
+    assert.match(
+      text(await tree.recheck()),
+      new RegExp(`^held ${id.slice(0, 14)} checks\\[0\\]: did not pass when the tree ran it: fail; status 410; not met: status; 4 bytes; the draft is dropped$`),
+    );
+    assert.equal(tree.heldList(), "nothing is held.");
+    assert.equal(tree.store.count(), 0);
+
+    // A person releasing such a draft meets the same rule.
+    site.routes.set("/status", redirect("/status"));
+    const again = heldId(await tree.remember(checkedAt(site)));
+    assert.equal(again, id);
+    const stillDown = await tree.release(id);
+    assert.equal(stillDown.status, "held", describeRemember(stillDown).text);
+    site.routes.set("/status", page("gone", "text/plain", 410));
+    assert.match(refusal(await tree.release(id)), /fail; status 410; not met: status; 4 bytes; the draft is dropped/);
+    assert.equal(tree.heldList(), "nothing is held.");
+  });
+});
+
+test("a check that fails when the draft arrives refuses it at once, and nothing is held", async () => {
+  await withSite(async (site) => {
+    const tree = treeFor(tempDir());
+    site.routes.set("/status", page("gone", "text/plain", 410));
+    assert.match(refusal(await tree.remember(checkedAt(site))), /- checks\[0\]: did not pass when the tree ran it: fail; status 410/);
+    assert.equal(tree.heldList(), "nothing is held.");
+    assert.equal(tree.store.count(), 0);
+    // A fail beside an error is a fail: refused, not held.
+    const both = draft(site, QUOTE, {
+      symbols: [...draft(site).symbols, { type: "url", value: `${site.origin}/status` }, { type: "url", value: `${site.origin}/loop` }],
+      checks: [
+        { op: "fetch", url: 2, expect: { status: 200 } },
+        { op: "fetch", url: 3, expect: { status: 200 } },
+      ],
+    });
+    site.routes.set("/loop", redirect("/loop"));
+    assert.match(refusal(await tree.remember(both)), /- checks\[0\]: did not pass[^\n]*fail[\s\S]*- checks\[1\]: did not pass[^\n]*error/);
+    assert.equal(tree.heldList(), "nothing is held.");
+  });
+});

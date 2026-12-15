@@ -342,8 +342,22 @@ export class Tree {
 
     const baseline = await this.baseline(memory, web);
     if ("issues" in baseline) return { status: "rejected", issues: baseline.issues };
+    if ("errors" in baseline) {
+      // A check that could not run says nothing about the record (SPEC.md 5.2, 13.13): the draft waits
+      // here, and the next recheck runs its checks again.
+      const reasons = baseline.errors.map((result) => checkErrorReason(result));
+      this.store.hold({
+        id,
+        held_at: isoSeconds(now),
+        reasons: reasons.map(({ path, rule, message }) => ({ path, rule, message })),
+        body: canonical,
+        blobs: Object.fromEntries([...blobs].map(([sha256, bytes]) => [sha256, Buffer.from(bytes).toString("base64")])),
+      });
+      return { status: "held", id, reasons };
+    }
     try {
       const { entry, duplicate } = this.store.append(id, canonical, blobs, now, baseline.results.map(resultJson));
+      this.store.dropHeld(id);
       return { status: "stored", id, seq: entry.seq, duplicate, evidence: this.strengths(memory) };
     } catch (error) {
       if (error instanceof StoreError) return rejected("", error.message);
@@ -377,14 +391,24 @@ export class Tree {
     return { response };
   }
 
-  /** Runs every check of a record once. A record whose check does not pass now is not received. */
-  private async baseline(memory: Memory, web: Web): Promise<{ results: CheckResult[] } | { issues: Issue[] }> {
+  /**
+   * Runs every check of a record once. A record whose check fails now is not received. A check that
+   * could not run (error) neither lets the record in nor keeps it out: the caller holds the draft.
+   */
+  private async baseline(
+    memory: Memory,
+    web: Web,
+  ): Promise<{ results: CheckResult[] } | { issues: Issue[] } | { errors: CheckResult[] }> {
     const results: CheckResult[] = [];
     for (const index of (memory.checks ?? []).keys()) results.push(await runCheck(memory, index, web));
-    const issues = results
-      .filter((result) => result.outcome !== "pass")
-      .map((result) => ({ path: `checks[${result.check}]`, message: `did not pass when the tree ran it: ${describeResult(result)}` }));
-    return issues.length > 0 ? { issues } : { results };
+    if (results.some((result) => result.outcome === "fail")) {
+      const issues = results
+        .filter((result) => result.outcome !== "pass")
+        .map((result) => ({ path: `checks[${result.check}]`, message: `did not pass when the tree ran it: ${describeResult(result)}` }));
+      return { issues };
+    }
+    const errors = results.filter((result) => result.outcome === "error");
+    return errors.length > 0 ? { errors } : { results };
   }
 
   private strengths(memory: Memory): Strength[] {
@@ -643,11 +667,14 @@ export class Tree {
       targets = [record];
     } else {
       targets = records.filter((record) => (record.memory.checks ?? []).length > 0);
-      if (targets.length === 0) return { ok: true, text: "no record in this tree has checks." };
+      const waiting = this.store.held().filter((draft) => onlyCheckErrors(draft.reasons));
+      if (targets.length === 0 && waiting.length === 0) return { ok: true, text: "no record in this tree has checks." };
     }
 
     const web = this.web();
     const lines: string[] = [];
+    // Drafts held because a check could not run are tried again first (SPEC.md 13.13).
+    if (idText === undefined) lines.push(...(await this.retryHeld(web)));
     for (const { id, memory } of targets) {
       const runs = this.runsOf(id);
       const due: number[] = [];
@@ -673,6 +700,23 @@ export class Tree {
       if (this.groundsChanged(id)) lines.push(`${shortId(id)}: grounds changed; a check now gives a different result than when the record was received`);
     }
     return { ok: true, text: lines.join("\n") };
+  }
+
+  /** Runs again the checks of every draft held because a check could not run, and says what became of each. */
+  private async retryHeld(web: Web): Promise<string[]> {
+    const lines: string[] = [];
+    for (const draft of this.store.held()) {
+      if (!onlyCheckErrors(draft.reasons)) continue;
+      const short = `held ${shortId(draft.id)}`;
+      const result = await this.admitHeld(draft.id, web);
+      if (result.status === "stored") lines.push(`${short}: its checks pass now; remembered as seq ${result.seq}`);
+      else if (result.status === "held") {
+        for (const reason of result.reasons) lines.push(`${short} ${reason.path}: ${reason.message}`);
+      } else {
+        for (const issue of result.issues) lines.push(`${short} ${issue.path === "" ? "record" : issue.path}: ${issue.message}`);
+      }
+    }
+    return lines;
   }
 
   /** Recomputes the chain and every hash from the files. With an id, also reports on that record. */
@@ -795,11 +839,23 @@ export class Tree {
     return { id: only.id };
   }
 
-  /** A person looked at a held draft and lets it into the tree. Its checks run now, for the first time. */
+  /**
+   * A person looked at a held draft and lets it into the tree. Its checks run now: for the first
+   * time, or again when it was held because a check could not run.
+   */
   async release(idText: string): Promise<RememberResult> {
     const found = this.heldDraft(idText);
     if ("error" in found) return rejected("id", found.error);
-    const draft = this.store.heldById(found.id);
+    return this.admitHeld(found.id, this.web());
+  }
+
+  /**
+   * Runs the checks of a held draft and lets it in when they all pass. A draft held only because a
+   * check could not run (SPEC.md 13.13) is refused and dropped when a check fails, and stays held when
+   * one still cannot run. A draft held for a person stays held whatever its checks give.
+   */
+  private async admitHeld(id: string, web: Web): Promise<RememberResult> {
+    const draft = this.store.heldById(id);
     if (!draft || `m:${sha256Hex(draft.body)}` !== draft.id) return rejected("id", "the held draft is damaged");
     const memory = JSON.parse(draft.body) as Memory;
     this.store.refresh();
@@ -811,9 +867,24 @@ export class Tree {
       if (sha256Hex(bytes) !== sha256) return rejected("id", "the evidence of the held draft is damaged");
       blobs.set(sha256, bytes);
     }
-    const baseline = await this.baseline(memory, this.web());
+    const baseline = await this.baseline(memory, web);
+    const onlyCheckError = onlyCheckErrors(draft.reasons);
     if ("issues" in baseline) {
+      if (onlyCheckError) {
+        this.store.dropHeld(draft.id);
+        return { status: "rejected", issues: baseline.issues.map((issue) => ({ ...issue, message: `${issue.message}; the draft is dropped` })) };
+      }
       return { status: "rejected", issues: baseline.issues.map((issue) => ({ ...issue, message: `${issue.message}; the draft stays held` })) };
+    }
+    if ("errors" in baseline) {
+      if (onlyCheckError) return { status: "held", id: draft.id, reasons: baseline.errors.map((result) => checkErrorReason(result)) };
+      return {
+        status: "rejected",
+        issues: baseline.errors.map((result) => ({
+          path: `checks[${result.check}]`,
+          message: `could not be run: ${describeResult(result)}; the draft stays held`,
+        })),
+      };
     }
     try {
       const { entry, duplicate } = this.store.append(draft.id, draft.body, blobs, this.clock(), baseline.results.map(resultJson));
@@ -917,6 +988,23 @@ export class Tree {
   }
 }
 
+/** The rule of the hold reason for a check that could not run when the tree received the draft. */
+export const CHECK_ERROR_RULE = "check-error";
+
+function checkErrorReason(result: CheckResult): LintIssue {
+  return {
+    path: `checks[${result.check}]`,
+    severity: "hold",
+    rule: CHECK_ERROR_RULE,
+    message: `could not be run: ${describeResult(result)}; the next recheck runs it again`,
+  };
+}
+
+/** True when a draft is held only because checks could not run, not for a person to look at. */
+function onlyCheckErrors(reasons: readonly { rule: string }[]): boolean {
+  return reasons.length > 0 && reasons.every((reason) => reason.rule === CHECK_ERROR_RULE);
+}
+
 export function formatIssues(issues: Issue[]): string {
   return issues.map((issue) => `- ${issue.path === "" ? "record" : issue.path}: ${issue.message}`).join("\n");
 }
@@ -927,8 +1015,11 @@ export function describeRemember(result: RememberResult): { text: string; isErro
     return { text: `not accepted\n${formatIssues(result.issues)}`, isError: true };
   }
   if (result.status === "held") {
+    const why = onlyCheckErrors(result.reasons)
+      ? "held because a check could not be run; it is let in if its checks pass at a later recheck, and refused if one fails"
+      : "held for a person to look at";
     return {
-      text: `held for a person to look at; not in the tree yet\nid ${result.id}\n${formatIssues(result.reasons)}`,
+      text: `${why}; not in the tree yet\nid ${result.id}\n${formatIssues(result.reasons)}`,
       isError: false,
     };
   }
