@@ -205,6 +205,30 @@ function hasHomePath(text: string): boolean {
   return false;
 }
 
+const PRIVATE_V4 = /(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|169\.254)\.\d{1,3}\.\d{1,3}(?![\d.])/g;
+
+/**
+ * A private address on its own points at one machine inside someone's network. A range written as
+ * CIDR (10.0.0.0/8, 192.168.0.0/16) names no machine and passes (SPEC 13.12, decided 2026-12-15).
+ * A range here is a network address followed by a prefix shorter than 32 with every host bit zero:
+ * 10.1.2.3/24 is one machine's address with its mask, and 10.0.0.0/32 is one address.
+ */
+function hasPrivateAddress(text: string): boolean {
+  for (const match of text.matchAll(PRIVATE_V4)) {
+    const prefix = /^\/(\d{1,2})(?!\d)/.exec(text.slice(match.index + match[0].length));
+    if (prefix === null || !isNetworkAddress(match[0], Number(prefix[1]))) return true;
+  }
+  return false;
+}
+
+function isNetworkAddress(address: string, prefix: number): boolean {
+  if (prefix > 31) return false;
+  const octets = address.split(".").map(Number);
+  if (octets.some((octet) => octet > 255)) return false;
+  const value = octets.reduce((sum, octet) => sum * 256 + octet, 0);
+  return value % 2 ** (32 - prefix) === 0;
+}
+
 interface SecretRule {
   rule: string;
   found: (text: string) => boolean;
@@ -259,8 +283,7 @@ const SECRET_RULES: SecretRule[] = [
   },
   {
     rule: "private-address",
-    found: (text) =>
-      /(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|169\.254)\.\d{1,3}\.\d{1,3}(?![\d.])/.test(text),
+    found: hasPrivateAddress,
     message: "contains a private network address",
     skip: NUMERIC,
   },
