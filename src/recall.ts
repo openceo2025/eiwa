@@ -133,27 +133,52 @@ export interface RecallQuery {
   limit: number;
 }
 
+/** How nearness was measured: by the reference model's vectors, or by words (lex/0, the stand-in kept as the baseline). */
+export type RecallMethod = "meaning" | "lex/0";
+
+/**
+ * Below this cosine between a question and a record's situation, the record is not near
+ * (provisional, 2026-12-15). Measured with lab/reference-model/query-scores.mjs on 24 situations:
+ * a question and the record of its own situation 0.70 to 0.88; the nearest record of another
+ * situation 0.62 to 0.74; questions about things no record is about at most 0.63.
+ */
+export const MEANING_NEAR = 0.66;
+/** The cosine that counts as no likeness at all, and the span that counts as full likeness, for the score. */
+const MEANING_FLOOR = 0.6;
+const MEANING_SPAN = 0.2;
+
 export interface RecallHit {
   id: string;
   memory: Memory;
   score: number;
-  /** Word overlap between the asked situation and the record's situation, 0 to 1. */
+  /** By meaning: the cosine between the question and the record's situation. By words: word overlap, 0 to 1. */
   similarity: number;
   /** Symbols of the record that matched an asked string exactly. */
   keys: string[];
   standing: Standing;
 }
 
-/**
- * Finds the records nearest to a situation. Witness reports are counted on the record they are
- * about and are not returned on their own.
- */
-export function recall(records: StoredRecord[], query: RecallQuery): RecallHit[] {
+/** The records recall can return: witness reports are counted on the record they are about and are not returned on their own. */
+export function recallCandidates(records: StoredRecord[]): StoredRecord[] {
   const live = new Set(records.map((record) => record.id));
-  const candidates = records.filter((record) => witnessTarget(record.memory, live) === null);
-  if (candidates.length === 0) return [];
-  const standing = standings(records);
+  return records.filter((record) => witnessTarget(record.memory, live) === null);
+}
 
+/**
+ * Finds the records nearest to a situation.
+ *
+ * With `meaning` (the cosine between the question and each candidate's situation, by the reference
+ * model), nearness is by meaning; without it, by words (lex/0). Exact keys (SPEC.md 6.3), standing
+ * and scope count the same way in both.
+ *
+ * By meaning, every candidate is compared, so the near branches are always seen together (SPEC.md
+ * 6.2). When the dictionary gives addresses, the candidates will be narrowed by the address
+ * prefix, and the neighbouring prefixes have to stay in (docs/reference-model-candidates.md 9.7).
+ */
+export function recall(records: StoredRecord[], query: RecallQuery, meaning?: ReadonlyMap<string, number>): RecallHit[] {
+  const candidates = recallCandidates(records);
+  if (candidates.length === 0) return [];
+  if (meaning !== undefined) return byMeaning(records, candidates, query, meaning);
   const situations = candidates.map((record) => terms(record.memory.situation.join(" ")));
   const wholes = candidates.map((record) => terms(fullText(record.memory)));
   const situationWeight = rarity(situations);
@@ -161,19 +186,51 @@ export function recall(records: StoredRecord[], query: RecallQuery): RecallHit[]
   const askedSituation = terms(query.situation);
   const askedWhole = terms([query.situation, ...query.symbols].join(" "));
 
-  const hits: RecallHit[] = [];
+  const found: Found[] = [];
   candidates.forEach((record, i) => {
-    const { id, memory } = record;
     const similarity = cosine(askedSituation, situations[i] ?? new Map(), situationWeight);
     const overall = cosine(askedWhole, wholes[i] ?? new Map(), wholeWeight);
-    const keys = (memory.symbols ?? [])
-      .filter((symbol) => query.symbols.some((asked) => matchesKey(symbol, asked)))
-      .map((symbol) => `${symbol.type} ${JSON.stringify(symbol.value)}`);
+    const keys = keysOf(record.memory, query);
     const blended = 0.7 * similarity + 0.3 * overall;
     if (similarity < 0.2 && blended < 0.25 && keys.length === 0) return;
+    found.push({ record, similarity, base: blended, keys });
+  });
+  return rank(records, found, query);
+}
 
+interface Found {
+  record: StoredRecord;
+  similarity: number;
+  /** Likeness on a scale where 0 is none and about 1 is the same situation. */
+  base: number;
+  keys: string[];
+}
+
+function keysOf(memory: Memory, query: RecallQuery): string[] {
+  return (memory.symbols ?? [])
+    .filter((symbol) => query.symbols.some((asked) => matchesKey(symbol, asked)))
+    .map((symbol) => `${symbol.type} ${JSON.stringify(symbol.value)}`);
+}
+
+function byMeaning(records: StoredRecord[], candidates: StoredRecord[], query: RecallQuery, meaning: ReadonlyMap<string, number>): RecallHit[] {
+  const found: Found[] = [];
+  for (const record of candidates) {
+    const similarity = meaning.get(record.id);
+    const keys = keysOf(record.memory, query);
+    if ((similarity === undefined || similarity < MEANING_NEAR) && keys.length === 0) continue;
+    const base = similarity === undefined ? 0 : Math.max(0, (similarity - MEANING_FLOOR) / MEANING_SPAN);
+    found.push({ record, similarity: similarity ?? 0, base, keys });
+  }
+  return rank(records, found, query);
+}
+
+/** Exact keys, standing and scope on top of the likeness, then the best first. */
+function rank(records: StoredRecord[], found: Found[], query: RecallQuery): RecallHit[] {
+  const standing = standings(records);
+  const hits: RecallHit[] = found.map(({ record, similarity, base, keys }) => {
+    const { id, memory } = record;
     const own = standing.get(id) ?? noStanding();
-    let score = blended + 0.5 * Math.min(keys.length, 2);
+    let score = base + 0.5 * Math.min(keys.length, 2);
     score += 0.1 * Math.min(own.confirms, 3) + 0.03 * Math.min(own.sameOperatorConfirms, 2);
     score -= 0.05 * Math.min(own.contradicts, 3);
     score += 0.02 * memory.surprise;
@@ -182,7 +239,7 @@ export function recall(records: StoredRecord[], query: RecallQuery): RecallHit[]
       if (theirs !== undefined) score += theirs === value.toLowerCase() ? 0.05 : -0.1;
     }
     if (own.supersededBy.length > 0) score *= 0.5;
-    hits.push({ id, memory, score, similarity, keys, standing: own });
+    return { id, memory, score, similarity, keys, standing: own };
   });
 
   hits.sort(

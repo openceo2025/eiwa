@@ -117,6 +117,8 @@
 
 ## 6. 落とす物（第一候補）
 
+M3 で使う `tokenizer_config.json` は下表の Git blob と照合済み。起動時の検査用に、同じファイルの SHA-256 `17bd5d6e9364ca49a534e1502076593317c298d4a663623091ed45388f004874` も記録する（2026-12-15）。
+
 リポジトリ `onnx-community/embeddinggemma-2-ONNX`、版 `daa72c51243991dfcaf9f9137d2c573d8f7790c0`（2026-10-06 更新、Apache-2.0）。URL は `https://huggingface.co/onnx-community/embeddinggemma-2-ONNX/resolve/daa72c51243991dfcaf9f9137d2c573d8f7790c0/<ファイル>` である。
 
 | ファイル | バイト | SHA-256（LFS）または git blob |

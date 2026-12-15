@@ -1,7 +1,8 @@
 import { canonicalize, normalizeNfc, sha256Hex, type Json } from "./canonical.ts";
 import { clean, describeResult, groundsChanged, parseResult, resultJson, runCheck, type CheckResult } from "./checks.ts";
 import { decodeText, lintEvidenceContent, lintMemory, lintSecrets, type LintIssue } from "./lint.ts";
-import { noStanding, recall, standings, witnessTarget, type RecallHit, type Standing, type StoredRecord } from "./recall.ts";
+import { indexVersion, questionInput, recordInput, VectorIndex, cosine as vectorCosine, type Embedder, type MeaningSource } from "./meaning.ts";
+import { noStanding, recall, recallCandidates, standings, witnessTarget, type RecallHit, type RecallMethod, type Standing, type StoredRecord } from "./recall.ts";
 import { FRAME, FRAME_MANY, renderL0, renderL1, renderL2, shortId, type CheckRun, type Strength } from "./render.ts";
 import { claimsOf, isRecord, LIMITS, placeholders, validateMemory, VERSION, type Issue, type Memory } from "./schema.ts";
 import { shortNode } from "./node.ts";
@@ -24,6 +25,10 @@ export interface TreeOptions {
   now?: () => Date;
   /** How the tree reads the web. Tests point it at a local server; nothing else needs to change it. */
   web?: Partial<WebPolicy>;
+  /** Where recall gets the reference model. Absent: recall goes by words (lex/0). */
+  meaning?: MeaningSource;
+  /** How long one recall may spend computing the vectors of records not yet in the index. */
+  indexBudgetMs?: number;
 }
 
 export type RememberResult =
@@ -32,7 +37,15 @@ export type RememberResult =
   | { status: "rejected"; issues: Issue[] };
 
 export type TextResult = { ok: true; text: string } | { ok: false; issues: Issue[] };
-export type RecallResult = { ok: true; text: string; hits: RecallHit[] } | { ok: false; issues: Issue[] };
+export type RecallResult =
+  | { ok: true; text: string; hits: RecallHit[]; method: RecallMethod; note?: string }
+  | { ok: false; issues: Issue[] };
+
+/** What recall may use: by meaning when the reference model answers, else by words; or one of them only. */
+export type RecallChoice = "auto" | RecallMethod;
+
+/** The vectors of the records, or why they could not all be had. */
+type Vectors = { question: Float32Array; records: Map<string, Float32Array> } | { reason: string };
 
 const WITNESS_FIELDS = [
   "target",
@@ -74,12 +87,16 @@ export class Tree {
   readonly operator: string;
   private readonly clock: () => Date;
   private readonly policy: WebPolicy;
+  private readonly meaning: MeaningSource | undefined;
+  private readonly indexBudgetMs: number;
 
   constructor(options: TreeOptions = {}) {
     this.store = new Store(options.dir);
     this.operator = options.operator ?? process.env.EIWA_OPERATOR ?? "op:local";
     this.clock = options.now ?? (() => new Date());
     this.policy = { ...DEFAULT_POLICY, ...options.web };
+    this.meaning = options.meaning;
+    this.indexBudgetMs = options.indexBudgetMs ?? 60_000;
   }
 
   /** The web as one operation sees it: each URL fetched once, robots.txt read once per site. */
@@ -438,7 +455,7 @@ export class Tree {
   }
 
   /** Nearest records to a situation: the two nearest in full, the rest as one line each. */
-  recall(input: unknown): RecallResult {
+  async recall(input: unknown, choice: RecallChoice = "auto"): Promise<RecallResult> {
     const issues: Issue[] = [];
     const query = { situation: "", symbols: [] as string[], scope: {} as Record<string, string>, limit: 5 };
     if (!isRecord(input)) return { ok: false, issues: [{ path: "", message: "a query must be a JSON object" }] };
@@ -473,16 +490,94 @@ export class Tree {
     }
     if (issues.length > 0) return { ok: false, issues };
 
-    const hits = recall(this.records(), query);
+    const records = this.records();
+    let method: RecallMethod = "lex/0";
+    let note: string | undefined;
+    let meaning: Map<string, number> | undefined;
+    // With the model turned off for this tree, recall goes by words and need not say so.
+    if (choice === "meaning" || (choice === "auto" && this.meaning !== undefined)) {
+      const vectors = await this.vectors(records, query.situation, this.indexBudgetMs);
+      if ("reason" in vectors) {
+        if (choice === "meaning") return { ok: false, issues: [{ path: "", message: `no recall by meaning: ${vectors.reason}` }] };
+        note = `matched by words (lex/0), not by meaning: ${vectors.reason}`;
+      } else {
+        method = "meaning";
+        meaning = new Map([...vectors.records].map(([id, vector]) => [id, vectorCosine(vectors.question, vector)]));
+      }
+    }
+    const hits = recall(records, query, meaning);
     for (const hit of hits) {
       if (this.groundsChanged(hit.id)) hit.standing = { ...hit.standing, groundsChanged: true };
     }
-    this.store.noteRecall(hits.length, this.clock());
-    if (hits.length === 0) return { ok: true, text: "[eiwa] no record near this situation.", hits };
+    this.store.noteRecall(hits.length, this.clock(), method);
+    const said = note === undefined ? "" : `\n[eiwa] ${note}`;
+    const found = { hits, method, ...(note === undefined ? {} : { note }) };
+    if (hits.length === 0) return { ok: true, text: `[eiwa] no record near this situation.${said}`, ...found };
     const full = hits.slice(0, 2).map((hit) => renderL1(hit.id, hit.memory, hit.standing, this.strengthOf(hit.memory)));
     const brief = hits.slice(2).map((hit) => renderL0(hit.id, hit.memory, hit.standing));
     const blocks = [...full, ...(brief.length > 0 ? [brief.join("\n")] : [])];
-    return { ok: true, text: `${FRAME_MANY}\n${blocks.join("\n\n")}`, hits };
+    return { ok: true, text: `${FRAME_MANY}\n${blocks.join("\n\n")}${said}`, ...found };
+  }
+
+  /** The reference model now, or why there is none. */
+  private async embedder(): Promise<Embedder | { reason: string }> {
+    if (this.meaning === undefined) return { reason: "the reference model is not turned on for this tree" };
+    try {
+      return await this.meaning();
+    } catch (error) {
+      return { reason: error instanceof Error ? error.message : "the reference model failed" };
+    }
+  }
+
+  /**
+   * The vectors of a question and of every record recall can return. Records missing from the
+   * index are computed and saved, within the time budget; past it, the rest wait for the next call.
+   */
+  private async vectors(records: StoredRecord[], situation: string | null, budgetMs: number): Promise<Vectors & { computed?: number }> {
+    const embedder = await this.embedder();
+    if ("reason" in embedder) return embedder;
+    try {
+      const model = await embedder.version();
+      const index = new VectorIndex(this.store.dir, indexVersion(model), model);
+      const until = Date.now() + budgetMs;
+      const out = new Map<string, Float32Array>();
+      let computed = 0;
+      let missing = 0;
+      for (const { id, memory } of recallCandidates(records)) {
+        const input = recordInput(memory);
+        let vector = index.get(id, input);
+        if (vector === null) {
+          if (Date.now() > until) {
+            missing += 1;
+            continue;
+          }
+          try {
+            vector = await embedder.embed(input);
+          } catch {
+            // This record stays findable by its exact keys; the others go on.
+            continue;
+          }
+          index.put(id, input, vector);
+          computed += 1;
+        }
+        out.set(id, vector);
+      }
+      if (missing > 0) return { reason: `${missing} records are not in the meaning index yet; it fills on the next calls, or run eiwa index` };
+      const question = situation === null ? new Float32Array(0) : await embedder.embed(questionInput(situation));
+      return { question, records: out, computed };
+    } catch (error) {
+      return { reason: error instanceof Error ? error.message : "the reference model failed" };
+    }
+  }
+
+  /** Computes the vectors of every record not yet in the meaning index (the operator's command; no time limit). */
+  async index(): Promise<TextResult> {
+    const records = this.records();
+    const result = await this.vectors(records, null, Number.POSITIVE_INFINITY);
+    if ("reason" in result) return { ok: false, issues: [{ path: "", message: result.reason }] };
+    const embedder = await this.embedder();
+    const version = "reason" in embedder ? "?" : indexVersion(await embedder.version());
+    return { ok: true, text: `meaning index ${version}: ${result.records.size} records, ${result.computed ?? 0} computed now` };
   }
 
   /** One record at level 0 (one line), 1 (standard) or 2 (with evidence, check runs and incoming links). */
@@ -673,6 +768,7 @@ export class Tree {
       `records ${records.length} (of which witness reports ${confirms + contradicts})`,
       `confirms ${confirms}; contradicts ${contradicts}`,
       `recalls ${recalls}; with nothing near ${empty}`,
+      ...this.store.recallMethods(),
       `held for review ${this.store.held().length}`,
     ].join("\n");
   }

@@ -233,7 +233,7 @@ test("a witness report is a record about another record, counted by who made it"
   assert.match(opened, /^\[eiwa record: .*\]\nm:[0-9a-f]{12}  confirms x1  same-operator confirms x1  contradicts x1  observed 2026-09-15  surprise 1\n/);
 
   // Reports are folded into the record they are about.
-  const recalled = tree.recall({ situation: "reading the conversation text of a shared ChatGPT conversation page" });
+  const recalled = await tree.recall({ situation: "reading the conversation text of a shared ChatGPT conversation page" });
   assert.equal(recalled.ok && recalled.hits.length, 1);
   assert.equal(recalled.ok && recalled.hits[0]?.id, original.id);
 
@@ -272,25 +272,25 @@ test("recall finds the nearest record and says so when there is none", async () 
   const chatgpt = stored(await tree.remember(chatgptDraft()));
   const ssh = stored(await tree.remember(sshDraft()));
 
-  const byWords = tree.recall({ situation: "reading the text of a shared ChatGPT conversation page in a browser" });
+  const byWords = await tree.recall({ situation: "reading the text of a shared ChatGPT conversation page in a browser" });
   assert.ok(byWords.ok);
   assert.deepEqual(byWords.hits.map((hit) => hit.id), [chatgpt.id]);
   assert.ok(byWords.text.startsWith(`${FRAME_MANY}\nm:${chatgpt.id.slice(2, 14)}  confirms x0  observed 2026-09-15  surprise 1\n`));
 
-  const byError = tree.recall({ situation: "a command failed", symbols: ["bash: -c: line 1: syntax error near unexpected token `('"] });
+  const byError = await tree.recall({ situation: "a command failed", symbols: ["bash: -c: line 1: syntax error near unexpected token `('"] });
   assert.ok(byError.ok);
   assert.deepEqual(byError.hits.map((hit) => hit.id), [ssh.id]);
   assert.deepEqual(byError.hits[0]?.keys, ['error "syntax error near unexpected token `(\'"']);
 
-  const byUrl = tree.recall({ situation: "fetching a link", symbols: ["https://chatgpt.com/share/6aa9"] });
+  const byUrl = await tree.recall({ situation: "fetching a link", symbols: ["https://chatgpt.com/share/6aa9"] });
   assert.ok(byUrl.ok);
   assert.deepEqual(byUrl.hits.map((hit) => hit.id), [chatgpt.id]);
 
-  const byTool = tree.recall({ situation: "sending commands to a remote Linux host from Windows", symbols: ["ssh"], scope: { os: "windows-11" } });
+  const byTool = await tree.recall({ situation: "sending commands to a remote Linux host from Windows", symbols: ["ssh"], scope: { os: "windows-11" } });
   assert.ok(byTool.ok);
   assert.equal(byTool.hits[0]?.id, ssh.id);
 
-  const nothing = tree.recall({ situation: "baking bread at home" });
+  const nothing = await tree.recall({ situation: "baking bread at home" });
   assert.ok(nothing.ok);
   assert.equal(nothing.text, "[eiwa] no record near this situation.");
   assert.deepEqual(tree.store.recallCounts(), { recalls: 5, empty: 1 });
@@ -299,7 +299,7 @@ test("recall finds the nearest record and says so when there is none", async () 
 test("recall refuses a query it does not understand", async () => {
   const tree = newTree();
   for (const query of [{}, { situation: "" }, { situation: "x", limit: 0 }, { situation: "x", symbols: "ssh" }, { situation: "x", extra: 1 }, "text"]) {
-    assert.equal(tree.recall(query).ok, false, JSON.stringify(query));
+    assert.equal((await tree.recall(query)).ok, false, JSON.stringify(query));
   }
 });
 
@@ -353,7 +353,7 @@ test("the detailed rendering adds the writer, the record book entry and the evid
 test("probes are never shown to a reader", async () => {
   const tree = newTree();
   const { id } = stored(await tree.remember(chatgptDraft()));
-  const recalled = tree.recall({ situation: "reading a shared ChatGPT conversation page" });
+  const recalled = await tree.recall({ situation: "reading a shared ChatGPT conversation page" });
   for (const shown of [text(tree.open(id, 0)), text(tree.open(id, 1)), text(tree.open(id, 2)), tree.list(), recalled.ok ? recalled.text : ""]) {
     assert.doesNotMatch(shown, /Right after|short wait/);
   }
@@ -379,7 +379,7 @@ test("a takedown removes the body from every view and leaves the chain whole", a
   assert.equal(tree.takedown(id, "requested by the writer").ok, true);
 
   assert.match(text(tree.open(id)), /was taken down/);
-  const recalled = tree.recall({ situation: "reading the conversation text of a shared ChatGPT conversation page" });
+  const recalled = await tree.recall({ situation: "reading the conversation text of a shared ChatGPT conversation page" });
   assert.equal(recalled.ok && recalled.hits.length, 0);
   assert.equal(tree.records().length, 1);
   assert.deepEqual(issuePaths(await tree.remember(chatgptDraft())), [""]);

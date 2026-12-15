@@ -723,8 +723,29 @@ export class Store {
   }
 
   /** Counts a recall. What was asked is not kept (SPEC.md chapter 10). */
-  noteRecall(returned: number, now: Date): void {
-    appendFileSync(join(this.dir, "recalls.jsonl"), `${JSON.stringify({ at: now.toISOString().slice(0, 13), returned })}\n`);
+  noteRecall(returned: number, now: Date, method?: string): void {
+    const line = { at: now.toISOString().slice(0, 13), returned, ...(method === undefined ? {} : { method }) };
+    appendFileSync(join(this.dir, "recalls.jsonl"), `${JSON.stringify(line)}\n`);
+  }
+
+  /** Recalls by how nearness was measured, for lines that say it (from 2026-12-15, M3): one line per method. */
+  recallMethods(): string[] {
+    const text = readText(join(this.dir, "recalls.jsonl")) ?? "";
+    const counts = new Map<string, { recalls: number; empty: number }>();
+    for (const line of text.split("\n")) {
+      if (line === "") continue;
+      try {
+        const { method, returned } = JSON.parse(line) as { method?: unknown; returned?: unknown };
+        if (typeof method !== "string") continue;
+        const count = counts.get(method) ?? { recalls: 0, empty: 0 };
+        count.recalls += 1;
+        if (returned === 0) count.empty += 1;
+        counts.set(method, count);
+      } catch {
+        // Counted in recallCounts.
+      }
+    }
+    return [...counts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([method, c]) => `  by ${method}: ${c.recalls}; with nothing near ${c.empty}`);
   }
 
   recallCounts(): { recalls: number; empty: number } {

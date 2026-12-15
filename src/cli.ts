@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { isMain } from "./main.ts";
+import { findEmbedder, meaningFromEnv, startEmbedder } from "./meaning.ts";
 import { isRecord } from "./schema.ts";
-import { describeRemember, formatIssues, Tree, type TextResult } from "./tree.ts";
+import { describeRemember, formatIssues, Tree, type RecallChoice, type TextResult } from "./tree.ts";
 
 const USAGE = `eiwa: a shared memory tree for AI agents
 
@@ -10,6 +11,8 @@ const USAGE = `eiwa: a shared memory tree for AI agents
                                           or ask the tree to fetch its url source with "capture": true
   eiwa witness <id> <confirms|contradicts> <report.json>
   eiwa recall <situation> [--symbol <text>]... [--scope <key=value>]... [--limit <n>]
+                                          [--method meaning|lex/0]   default: by meaning when the
+                                          reference model answers, else by words (lex/0)
   eiwa open <id> [--level <0|1|2>]
   eiwa list                               every record, one line each, newest first
   eiwa verify [<id>]                      recompute the hash chain and every hash
@@ -24,6 +27,12 @@ const USAGE = `eiwa: a shared memory tree for AI agents
   eiwa node                               this node's id
   eiwa merge <folder of another node>     meet another node on this machine: take the chains and
                                           records this node lacks, checking each again
+  eiwa index                              compute the reference model's vectors of every record
+                                          not yet in this node's meaning index
+  eiwa model [status|start|stop]          the resident process of the reference model (one per
+                                          machine; it stops by itself after 30 minutes unused)
+
+EIWA_MEANING=off turns recall by meaning off.
 
 The tree lives in ./data next to this program, or in the directory named by EIWA_DATA_DIR.`;
 
@@ -87,7 +96,9 @@ export async function run(argv: string[]): Promise<number> {
     return 0;
   }
   const { positional, options } = parse(rest);
-  const tree = new Tree();
+  if (command === "model") return model(positional[0] ?? "status");
+  const meaning = meaningFromEnv();
+  const tree = new Tree(meaning === undefined ? {} : { meaning });
   switch (command) {
     case "remember": {
       const path = resolve(need(positional[0], "the draft file"));
@@ -115,13 +126,15 @@ export async function run(argv: string[]): Promise<number> {
         scope[pair.slice(0, at)] = pair.slice(at + 1);
       }
       const limit = options.get("limit")?.[0];
+      const method = options.get("method")?.[0] ?? "auto";
+      if (!["auto", "meaning", "lex/0"].includes(method)) throw new Error("--method is meaning or lex/0");
       return show(
-        tree.recall({
+        await tree.recall({
           situation: positional.join(" "),
           symbols: options.get("symbol") ?? [],
           scope,
           ...(limit === undefined ? {} : { limit: Number(limit) }),
-        }),
+        }, method as RecallChoice),
       );
     }
     case "open": {
@@ -158,10 +171,40 @@ export async function run(argv: string[]): Promise<number> {
       return 0;
     case "merge":
       return show(tree.merge(resolve(need(positional[0], "the folder of the other node"))));
+    case "index":
+      return show(await tree.index());
     default:
       console.error(`unknown command: ${command}\n\n${USAGE}`);
       return 1;
   }
+}
+
+async function model(action: string): Promise<number> {
+  if (action === "status") {
+    const running = await findEmbedder();
+    if (running === null) {
+      console.log("reference model: not running (it starts on the first recall by meaning)");
+      return 0;
+    }
+    console.log(`reference model: running, pid ${running.pid}\n${JSON.stringify(await running.version(), null, 2)}`);
+    return 0;
+  }
+  if (action === "start") {
+    const started = await startEmbedder({ waitMs: 120_000 });
+    if ("reason" in started) {
+      console.error(`reference model: ${started.reason}`);
+      return 1;
+    }
+    console.log(`reference model: running, pid ${started.pid}`);
+    return 0;
+  }
+  if (action === "stop") {
+    const running = await findEmbedder();
+    if (running !== null) await running.stop();
+    console.log(running === null ? "reference model: not running" : "reference model: stopped");
+    return 0;
+  }
+  throw new Error("eiwa model takes status, start or stop");
 }
 
 if (isMain(import.meta.url)) {

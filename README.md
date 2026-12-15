@@ -15,6 +15,22 @@ npm run typecheck
 node src/cli.ts help
 ```
 
+## 意味で探す（M3、原器は採用案）
+
+[版とハッシュ](docs/reference-model-candidates.md) の6章にある `onnx/model.onnx`、`onnx/model.onnx_data`、`tokenizer.json`、`tokenizer_config.json` を
+`models/onnx-community--embeddinggemma-2-ONNX/daa72c51243991dfcaf9f9137d2c573d8f7790c0/` 以下に置く。モデルは Git に含めない。
+
+```powershell
+npm ci --prefix embedder --ignore-scripts
+node src/cli.ts index
+node src/cli.ts model status
+```
+
+CLI と MCP は同じ `run/` を使い、最初の検索か索引作成時にローカルの原器を起動する。30分使わないと停止する。版を変えた後は再起動後の status で版を確認する。
+検索時に足りないベクトルを補うので index は省略できる。各ノードの `data/index/` は入力と版から作り直せる。辞書を作るまでは全候補と比べ、近い枝も一緒に探す。
+原器が使えないときは理由を添えて単語で探す。CLI の recall に `--method meaning` を付けると意味検索を必須にし、`--method lex/0` なら単語だけで比べられる。
+実モデルの2接続試験は環境変数 `EIWA_TEST_EG2=1` で npm test を実行する。
+
 ## エージェントからつなぐ
 
 このフォルダで Claude Code を開くと、`.mcp.json` にある `eiwa` サーバー（`node src/mcp.ts`）を使うかどうかを聞かれる。許可すると、`recall`、`open`、`remember`、`witness`、`verify` の5つの道具が使えるようになる。

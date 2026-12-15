@@ -267,7 +267,7 @@ test("a recheck runs at most once a day, and a result that changes marks the rec
     assert.match(text(tree.open(id)).split("\n")[1] ?? "", /surprise 1 {2}grounds changed$/);
     assert.match(text(tree.open(id, 0)), /grounds changed {2}situation: /);
     assert.match(tree.list(), /grounds changed/);
-    const recalled = tree.recall({ situation: "how a connection option changes the calls made to a custom lookup function" });
+    const recalled = await tree.recall({ situation: "how a connection option changes the calls made to a custom lookup function" });
     assert.ok(recalled.ok && recalled.hits[0]?.id === id && /surprise 1 {2}grounds changed\n/.test(recalled.text));
 
     const detail = text(tree.open(id, 2)).split("\n");

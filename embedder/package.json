@@ -1,0 +1,13 @@
+{
+  "name": "eiwa-embedder",
+  "private": true,
+  "type": "module",
+  "description": "The resident process that runs the reference model of eiwa (SPEC.md 6.2, 13.2) for every connection on one machine. Kept out of the tree's own dependencies.",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-node": "1.31.1"
+  }
+}

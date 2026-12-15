@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { findEmbedder } from "../src/meaning.ts";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -16,9 +19,10 @@ interface Message {
 }
 
 /** Starts the server as an MCP client would: a child process spoken to over its standard streams. */
-function connect(dir: string) {
+function connect(dir: string, runDir?: string) {
   const child = spawn(process.execPath, [SERVER], {
-    env: { ...process.env, EIWA_DATA_DIR: dir, EIWA_OPERATOR: "op:mcp-test" },
+    env: { ...process.env, EIWA_DATA_DIR: dir, EIWA_OPERATOR: "op:mcp-test",
+      EIWA_MEANING: runDir ? "on" : "off", EIWA_RUN_DIR: runDir },
     stdio: ["pipe", "pipe", "pipe"],
   });
   const received: Message[] = [];
@@ -79,6 +83,29 @@ function connect(dir: string) {
     },
   };
 }
+
+test("two MCP clients share one real CPU model", { skip: process.env.EIWA_TEST_EG2 !== "1", timeout: 90000 }, async () => {
+  const runDir = tempDir();
+  const clients = [connect(tempDir(), runDir), connect(tempDir(), runDir)];
+  try {
+    await Promise.all(clients.map(async (client) => {
+      assert.equal((await client.call("remember", chatgptDraft())).isError, false);
+      const result = await client.call("recall", { situation: "ChatGPT の共有会話ページから文章を読む" });
+      assert.ok(!result.isError && result.text.startsWith(FRAME_MANY), result.text);
+      assert.doesNotMatch(result.text, /lex\/0/);
+    }));
+    const model = await findEmbedder(runDir);
+    assert.ok(model);
+    assert.equal(readFileSync(join(runDir, "embedder.log"), "utf8").match(/embedder listening/g)?.length, 1);
+    const input = "title: none | text: literal <|image|> in text";
+    const first = await model.embed(input);
+    assert.equal(first.length, 768);
+    assert.deepEqual(await model.embed(input), first);
+  } finally {
+    await Promise.all(clients.map((client) => client.close()));
+    await (await findEmbedder(runDir))?.stop();
+  }
+});
 
 test("speaks MCP over standard input and output", { timeout: 30_000 }, async () => {
   const server = connect(tempDir());

@@ -10,7 +10,7 @@ const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
 function eiwa(dir: string, ...args: string[]): { code: number | null; stdout: string; stderr: string } {
   const run = spawnSync(process.execPath, [CLI, ...args], {
-    env: { ...process.env, EIWA_DATA_DIR: dir, EIWA_OPERATOR: "op:cli-test" },
+    env: { ...process.env, EIWA_DATA_DIR: dir, EIWA_OPERATOR: "op:cli-test", EIWA_MEANING: "off" },
     encoding: "utf8",
   });
   return { code: run.status, stdout: run.stdout, stderr: run.stderr };
