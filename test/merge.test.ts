@@ -180,6 +180,7 @@ test("a takedown travels with who took it down and why", async () => {
   assert.equal(b.store.has(x), true);
 
   assert.equal(a.takedown(x, undefined).ok, false);
+  assert.equal(a.takedown(x, "it named C:\\Users\\taro\\notes.txt").ok, false);
   text(a.takedown(x, "contained a private path"));
   text(b.merge(dirA));
 

@@ -1,6 +1,6 @@
 import { canonicalize, normalizeNfc, sha256Hex, type Json } from "./canonical.ts";
 import { clean, describeResult, groundsChanged, parseResult, resultJson, runCheck, type CheckResult } from "./checks.ts";
-import { decodeText, lintEvidenceContent, lintMemory, type LintIssue } from "./lint.ts";
+import { decodeText, lintEvidenceContent, lintMemory, lintSecrets, type LintIssue } from "./lint.ts";
 import { noStanding, recall, standings, witnessTarget, type RecallHit, type Standing, type StoredRecord } from "./recall.ts";
 import { FRAME, FRAME_MANY, renderL0, renderL1, renderL2, shortId, type CheckRun, type Strength } from "./render.ts";
 import { claimsOf, isRecord, LIMITS, placeholders, validateMemory, VERSION, type Issue, type Memory } from "./schema.ts";
@@ -746,6 +746,9 @@ export class Tree {
     if (note === undefined || !NOTE_PATTERN.test(note)) {
       return { ok: false, issues: [{ path: "note", message: "say why, in 1 to 200 printable ASCII characters" }] };
     }
+    // The reason travels to every node met later, so nothing private may be in it.
+    const secrets = lintSecrets("note", note);
+    if (secrets.length > 0) return { ok: false, issues: secrets.map(({ path, message }) => ({ path, message })) };
     try {
       const entry = this.store.takedown(id, this.clock(), note);
       return { ok: true, text: `taken down ${id}\nrecord book seq ${entry.seq}; the hash remains, the body and its evidence are gone` };

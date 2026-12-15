@@ -411,6 +411,13 @@ export function lintMemory(memory: Memory): LintIssue[] {
   return issues;
 }
 
+/** The checks for private material on a short free text, such as the reason for a takedown, which travels to other nodes. */
+export function lintSecrets(path: string, text: string): LintIssue[] {
+  const issues: LintIssue[] = [];
+  applySecrets((at, severity, rule, message) => issues.push({ path: at, severity, rule, message }), path, text);
+  return issues;
+}
+
 /** Text of an evidence body for scanning: UTF-16 when it says so, otherwise UTF-8. */
 export function decodeText(bytes: Uint8Array): string {
   if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
