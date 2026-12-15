@@ -1,0 +1,106 @@
+{
+  "machine": "development PC (Windows 11, 24 logical CPUs)",
+  "prefixTokens": 8,
+  "results": [
+    {
+      "threads": 1,
+      "loadMs": {
+        "tokenizer": 888,
+        "session": 715
+      },
+      "rssMB": {
+        "afterTokenizer": 338,
+        "afterSession": 893,
+        "max": 921
+      },
+      "latencyMs": {
+        "short": {
+          "tokens": 31,
+          "p50": 136.1,
+          "p95": 227.6
+        },
+        "long": {
+          "tokens": 152,
+          "p50": 615.5,
+          "p95": 838.2
+        }
+      },
+      "tokenizeLongMs": 1.82
+    },
+    {
+      "threads": 2,
+      "loadMs": {
+        "tokenizer": 1111,
+        "session": 913
+      },
+      "rssMB": {
+        "afterTokenizer": 339,
+        "afterSession": 894,
+        "max": 955
+      },
+      "latencyMs": {
+        "short": {
+          "tokens": 31,
+          "p50": 104.3,
+          "p95": 125
+        },
+        "long": {
+          "tokens": 152,
+          "p50": 422.2,
+          "p95": 493.5
+        }
+      },
+      "tokenizeLongMs": 1.47
+    },
+    {
+      "threads": 4,
+      "loadMs": {
+        "tokenizer": 1033,
+        "session": 867
+      },
+      "rssMB": {
+        "afterTokenizer": 391,
+        "afterSession": 946,
+        "max": 1012
+      },
+      "latencyMs": {
+        "short": {
+          "tokens": 31,
+          "p50": 60.1,
+          "p95": 73.1
+        },
+        "long": {
+          "tokens": 152,
+          "p50": 241.3,
+          "p95": 295
+        }
+      },
+      "tokenizeLongMs": 1.85
+    },
+    {
+      "threads": 8,
+      "loadMs": {
+        "tokenizer": 1280,
+        "session": 1116
+      },
+      "rssMB": {
+        "afterTokenizer": 341,
+        "afterSession": 897,
+        "max": 992
+      },
+      "latencyMs": {
+        "short": {
+          "tokens": 31,
+          "p50": 49.4,
+          "p95": 66.8
+        },
+        "long": {
+          "tokens": 152,
+          "p50": 165,
+          "p95": 261.4
+        }
+      },
+      "tokenizeLongMs": 1.87
+    }
+  ]
+}

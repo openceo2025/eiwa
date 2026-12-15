@@ -1,0 +1,10 @@
+{
+  "name": "eiwa-lab-reference-model",
+  "private": true,
+  "type": "module",
+  "description": "Measurements of the candidate reference model for the eiwa address (SPEC.md 6 and 13.2). Not part of the tree itself.",
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-node": "1.31.1"
+  }
+}

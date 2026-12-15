@@ -1,0 +1,4 @@
+{"opt":"disabled","nodesRun":1068,"ops":{"Reshape":245,"MatMul":194,"SimplifiedLayerNormalization":98,"Mul":97,"Transpose":96,"Add":54,"Split":53,"RotaryEmbedding":48}}
+{"opt":"basic","nodesRun":1066,"ops":{"Reshape":245,"MatMul":194,"SimplifiedLayerNormalization":98,"Mul":97,"Transpose":96,"Add":54,"Split":53,"RotaryEmbedding":48}}
+{"opt":"extended","nodesRun":1066,"ops":{"Reshape":245,"MatMul":194,"SimplifiedLayerNormalization":98,"Mul":97,"Transpose":96,"Add":54,"Split":53,"RotaryEmbedding":48}}
+{"opt":"all","nodesRun":1066,"ops":{"Reshape":245,"MatMul":194,"SimplifiedLayerNormalization":98,"Mul":97,"Transpose":96,"Add":54,"Split":53,"RotaryEmbedding":48}}

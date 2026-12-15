@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "eiwa": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["src/mcp.ts"]
+    }
+  }
+}

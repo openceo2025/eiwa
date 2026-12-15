@@ -1,0 +1,108 @@
+{
+  "texts": 16,
+  "baseline": {
+    "threads": 1,
+    "opt": "all",
+    "batch": 1
+  },
+  "sameProcessRepeats": {
+    "shortText": {
+      "runs": 1000,
+      "distinctOutputs": 1,
+      "matchesFirstRun": true
+    },
+    "longText": {
+      "runs": 200,
+      "distinctOutputs": 1,
+      "matchesFirstRun": true
+    }
+  },
+  "settings": [
+    {
+      "name": "baseline, second process",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "baseline, third process",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "2 threads",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "4 threads",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "8 threads",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "16 threads",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "graph optimization: disabled",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "graph optimization: basic",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "graph optimization: extended",
+      "identical": "16/16",
+      "maxAbsDiff": 0,
+      "oneMinusMinCos": 0
+    },
+    {
+      "name": "batches of 8, padded",
+      "identical": "0/16",
+      "maxAbsDiff": 1.4901161193847656e-7,
+      "oneMinusMinCos": 1.87960758069039e-13
+    },
+    {
+      "name": "batches of 8, padded, 4 threads",
+      "identical": "3/16",
+      "maxAbsDiff": 1.7881393432617188e-7,
+      "oneMinusMinCos": 1.9051427102567686e-13
+    }
+  ],
+  "seconds": 308,
+  "baselineHashes": [
+    "4a0bc24b4d0e27e2c29555929012c1ae68aed42454d1657d1535ce58f19ffd31",
+    "d0a789f848c3231b76df0ef012702943de044681d745157e40469d0e4a02486a",
+    "34b78b23c0935717231142c8fd5aac678afe8d5b8a491a89c54a3cb1e8c00cc8",
+    "6580194dc1265951b7233c79fcd4c3b7a624819c4df23680a4117817919c6ba4",
+    "b5ce72637f71ea7ccf06a3f7f68e696d411a9bdf5ac0abc99e961186b569ef7d",
+    "99c98cbc418490a138ceff9564fab257166cbcbf50f70f252496d1ebd67e0fd0",
+    "d06d010563b16f33afceeb3cd15ce7bb2efaa3f50d1ea750b60d139a9638466a",
+    "4bff4b21a8d37e4ea661a12bc6be48222ae746f8030fc5484472f86f4e247410",
+    "7810341e6b23b40693a118e65ea45260efbaf6cdfc69a9062f3a3457441eddf9",
+    "12f7f4a8824b447c6597a057cbd168fb0010b884e517570e65172140647eebc8",
+    "28895d5f2e961b74929e3020763577aaab2d997878dc663463fa76181a33cf28",
+    "78267d387a84f01096ae67bdacc206cb4fcf3377e1e23eb91829d3e6db31e039",
+    "30365be84c7453ffe7222d5f0775245e9ce6ebdf311cc657c2113d91d49cdd27",
+    "1aaa5b5ef5c28ac4eee611d4d0af0bad82c9dc7f71ab2426784efcf5134cdf32",
+    "fd618e370daf12d95cdd798939396f40da05ae48468ab6b40f65462ed2f25a13",
+    "30f8cc1ce03230b610296a2c5f032ac784afbadcdba5038b9999d28f8f26bbe2"
+  ],
+  "note": "self-check: cos of the baseline with itself in another process = 1"
+}

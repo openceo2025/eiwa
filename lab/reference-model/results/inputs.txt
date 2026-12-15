@@ -1,0 +1,4 @@
+{"inputs":["input_ids","attention_mask","image_features","video_features","audio_features"],"outputs":["last_hidden_state","sentence_embedding"]}
+[{"name":"input_ids","isTensor":true,"type":"int64","shape":["batch_size","sequence_length"]},{"name":"attention_mask","isTensor":true,"type":"int64","shape":["batch_size","sequence_length"]},{"name":"image_features","isTensor":true,"type":"float32","shape":["num_image_tokens",512]},{"name":"video_features","isTensor":true,"type":"float32","shape":["num_video_tokens",512]},{"name":"audio_features","isTensor":true,"type":"float32","shape":["num_audio_tokens",512]}]
+run with input_ids and attention_mask only: input 'image_features' is missing in 'feeds'.
+run with image_features, video_features and audio_features as empty float32 tensors of shape [0, 512]: sentence_embedding of 768 values, norm 1.000000

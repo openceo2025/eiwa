@@ -1,0 +1,13 @@
+tokenizer: published
+{"marker":"<bos>","controlTokens":[2],"result":"vector","cosToSentenceWithout":0.9929}
+{"marker":"<eos>","controlTokens":[1],"result":"vector","cosToSentenceWithout":0.9932}
+{"marker":"<pad>","controlTokens":[0],"result":"vector","cosToSentenceWithout":0.9916}
+{"marker":"<mask>","controlTokens":[4],"result":"vector","cosToSentenceWithout":0.9974}
+{"marker":"<|turn>","controlTokens":[105],"result":"vector","cosToSentenceWithout":0.9851}
+{"marker":"<|think|>","controlTokens":[98],"result":"vector","cosToSentenceWithout":0.9937}
+{"marker":"<|\"|>","controlTokens":[52],"result":"vector","cosToSentenceWithout":0.9879}
+{"marker":"<|image>","controlTokens":[255999],"result":"vector","cosToSentenceWithout":0.9945}
+{"marker":"<|image|>","controlTokens":[258880],"result":"Non-zero status code returned while running Gather node. Name:'/model/multimodal_merge/Gather' Status Message: indices element out of data bounds, idx=21 must be within the inclusive range [-21,20]"}
+{"marker":"<|audio|>","controlTokens":[258881],"result":"Non-zero status code returned while running Gather node. Name:'/model/multimodal_merge/Gather' Status Message: indices element out of data bounds, idx=21 must be within the inclusive range [-21,20]"}
+{"marker":"<|video|>","controlTokens":[258884],"result":"Non-zero status code returned while running Gather node. Name:'/model/multimodal_merge/Gather' Status Message: indices element out of data bounds, idx=21 must be within the inclusive range [-21,20]"}
+{"marker":"<image|>","controlTokens":[258882],"result":"vector","cosToSentenceWithout":0.9921}

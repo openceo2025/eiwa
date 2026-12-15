@@ -1,0 +1,13 @@
+tokenizer: plain
+{"marker":"<bos>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9823}
+{"marker":"<eos>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.985}
+{"marker":"<pad>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9885}
+{"marker":"<mask>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9782}
+{"marker":"<|turn>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9794}
+{"marker":"<|think|>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9764}
+{"marker":"<|\"|>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9878}
+{"marker":"<|image>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9952}
+{"marker":"<|image|>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.995}
+{"marker":"<|audio|>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9612}
+{"marker":"<|video|>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9728}
+{"marker":"<image|>","controlTokens":[],"result":"vector","cosToSentenceWithout":0.9947}

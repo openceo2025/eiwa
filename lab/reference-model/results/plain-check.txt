@@ -1,0 +1,8 @@
+special tokens also in the BPE vocab: 24 of 24
+leaks with plain tokenizer: 0
+plain <|image|>: ["<bos>","see","▁<","|","image","|>","▁here","<eos>"]
+plain ends: [ 2, 23391, 1 ] normal ends: [ 2, 23391, 1 ]
+same task: sentence similarity | query: runni
+same リモートのLinuxにsshでコマンドを送る
+same Error: EADDRINUSE: address already in us
+same the quoted string `{"a": 1}` was rejecte

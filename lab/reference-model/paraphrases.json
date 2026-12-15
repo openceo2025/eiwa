@@ -1,0 +1,803 @@
+{
+  "about": "Test set for the closeness of paraphrases (docs/reference-model-candidates.md 7.8). 24 situations in 12 twin pairs; twins share words and topic but are different situations. Each situation has one record written in the eiwa form (text with {n} placeholders and symbols), three rewordings in other styles, two more rewordings in the eiwa form (eiwa_style, to see what a common writing style does), one English query, one Japanese query, and one hard English query that avoids the distinctive words (error names, tool names). Everything was written by one model (claude-opus-5-5) on 2026-12-08, which limits how different the wordings can be.",
+  "situations": [
+    {
+      "id": "ps51-json-arg",
+      "twin": "ps51-json-bom",
+      "record": {
+        "text": "passing a JSON string that contains double quotes as an argument to {0} from {1}",
+        "symbols": [
+          "node -e",
+          "Windows PowerShell 5.1"
+        ]
+      },
+      "paraphrases": [
+        "In Windows PowerShell 5.1, embedded double quotes disappear when a JSON literal is handed to an external program such as node.",
+        "a script on Windows used the old built-in PowerShell to call Node with inline JSON on the command line, and the quote characters inside the JSON were lost before Node saw them",
+        "powershell 5.1 native command argument quoting: inner quotes of JSON dropped when invoking node"
+      ],
+      "query_en": "how to pass JSON with quotes to a native program from PowerShell 5.1 without them being stripped",
+      "query_ja": "PowerShell 5.1 から node に JSON を引数で渡すとダブルクォートが消える",
+      "eiwa_style": [
+        {
+          "text": "calling {0} with a JSON argument that has double quotes from {1}",
+          "symbols": [
+            "node",
+            "Windows PowerShell 5.1"
+          ]
+        },
+        {
+          "text": "handing JSON text with embedded quotes to {0} on the command line in {1}",
+          "symbols": [
+            "node -e",
+            "PowerShell 5.1"
+          ]
+        }
+      ],
+      "query_hard": "quote marks vanish from a structured text argument when the old Windows shell starts another program"
+    },
+    {
+      "id": "ps51-json-bom",
+      "twin": "ps51-json-arg",
+      "record": {
+        "text": "writing a JSON file with {0} in {1} and then reading it with {2}",
+        "symbols": [
+          "Out-File",
+          "Windows PowerShell 5.1",
+          "JSON.parse"
+        ]
+      },
+      "paraphrases": [
+        "A file containing JSON is produced by the Out-File cmdlet of PowerShell 5.1 and later parsed by a Node.js program.",
+        "generating a config file from the legacy Windows PowerShell with Out-File, after which the JSON parser in Node rejected the very first character of the file",
+        "node JSON.parse error on a file written by PowerShell 5.1 Out-File (encoding, BOM)"
+      ],
+      "query_en": "Node cannot parse a JSON file that PowerShell 5.1 wrote, unexpected token at position 0",
+      "query_ja": "PowerShell 5.1 の Out-File で書いた JSON を Node で読むとパースに失敗する",
+      "eiwa_style": [
+        {
+          "text": "saving JSON to a file with {0} in {1} and parsing the file in {2}",
+          "symbols": [
+            "Out-File",
+            "PowerShell 5.1",
+            "Node.js"
+          ]
+        },
+        {
+          "text": "loading a JSON file in {0} after {1} wrote it with {2}",
+          "symbols": [
+            "Node.js",
+            "Windows PowerShell 5.1",
+            "Out-File"
+          ]
+        }
+      ],
+      "query_hard": "a settings file saved by the old Windows shell cannot be parsed by a JavaScript runtime, which fails at the first character"
+    },
+    {
+      "id": "chatgpt-share-render",
+      "twin": "chatgpt-share-fetch",
+      "record": {
+        "text": "reading the conversation text of a ChatGPT shared-conversation page {0} in a browser",
+        "symbols": [
+          "https://chatgpt.com/share/"
+        ]
+      },
+      "paraphrases": [
+        "Extracting the messages from a publicly shared ChatGPT chat link with an automated browser right after the page finishes loading.",
+        "an agent opened a chatgpt.com/share link in a real browser to read the dialogue, but the content is inserted by scripts some time after load",
+        "chatgpt share URL page text empty immediately after load, JS-rendered conversation"
+      ],
+      "query_en": "why is the text of a ChatGPT share link empty when read right after the page loads",
+      "query_ja": "ChatGPT の共有リンクのページを開いた直後に本文が読めない",
+      "eiwa_style": [
+        {
+          "text": "extracting the messages of a shared ChatGPT conversation {0} from the page in a browser",
+          "symbols": [
+            "https://chatgpt.com/share/"
+          ]
+        },
+        {
+          "text": "reading a ChatGPT share link {0} in a browser as soon as the page has loaded",
+          "symbols": [
+            "https://chatgpt.com/share/"
+          ]
+        }
+      ],
+      "query_hard": "a shared chatbot conversation page shows no messages when its text is read the moment it loads"
+    },
+    {
+      "id": "chatgpt-share-fetch",
+      "twin": "chatgpt-share-render",
+      "record": {
+        "text": "fetching a ChatGPT shared-conversation page {0} with {1} from a server without a browser",
+        "symbols": [
+          "https://chatgpt.com/share/",
+          "curl"
+        ]
+      },
+      "paraphrases": [
+        "A plain HTTP client on a VPS requests a chatgpt.com/share URL and receives a bot-challenge page instead of the conversation.",
+        "downloading a shared ChatGPT chat with a command-line HTTP tool from a hosted machine, where the response was an anti-bot interstitial with status 403",
+        "curl chatgpt.com/share -> 403 challenge page, no conversation HTML"
+      ],
+      "query_en": "curl on a ChatGPT share link returns 403 with a challenge page",
+      "query_ja": "サーバーから curl で ChatGPT の共有ページを取ると 403 になる",
+      "eiwa_style": [
+        {
+          "text": "downloading a ChatGPT share link {0} with {1} on a server",
+          "symbols": [
+            "https://chatgpt.com/share/",
+            "curl"
+          ]
+        },
+        {
+          "text": "requesting a shared ChatGPT conversation {0} over plain HTTP from a VPS without a browser",
+          "symbols": [
+            "https://chatgpt.com/share/"
+          ]
+        }
+      ],
+      "query_hard": "downloading a shared chatbot transcript from a server returns a forbidden page meant to block bots"
+    },
+    {
+      "id": "npm-eperm-lock",
+      "twin": "npm-eresolve-peer",
+      "record": {
+        "text": "running {0} on Windows while an editor or antivirus holds files open in {1}",
+        "symbols": [
+          "npm install",
+          "node_modules"
+        ]
+      },
+      "paraphrases": [
+        "On a Windows machine, npm install aborts with EPERM because some file inside node_modules is locked by another process.",
+        "reinstalling dependencies on Windows failed with an operation-not-permitted error while renaming a package folder, since a running dev server still had it open",
+        "npm install EPERM rename node_modules windows file locked"
+      ],
+      "query_en": "npm install fails with EPERM operation not permitted on Windows",
+      "query_ja": "Windows で npm install が EPERM で失敗する",
+      "eiwa_style": [
+        {
+          "text": "installing packages with {0} on Windows while another process keeps files in {1} open",
+          "symbols": [
+            "npm install",
+            "node_modules"
+          ]
+        },
+        {
+          "text": "running {0} on Windows with a dev server still running from the same project",
+          "symbols": [
+            "npm install"
+          ]
+        }
+      ],
+      "query_hard": "the JavaScript package installer cannot rename a folder on Windows because something keeps the files open"
+    },
+    {
+      "id": "npm-eresolve-peer",
+      "twin": "npm-eperm-lock",
+      "record": {
+        "text": "running {0} after upgrading {1} to a new major version in a project with many plugins",
+        "symbols": [
+          "npm install",
+          "react"
+        ]
+      },
+      "paraphrases": [
+        "Dependency installation stops with ERESOLVE because a plugin still declares a peer dependency on the previous major version of React.",
+        "after bumping the UI library to its next major release, the package manager refused to build the dependency tree and reported conflicting peer requirements",
+        "npm ERESOLVE unable to resolve dependency tree peer react after major upgrade"
+      ],
+      "query_en": "npm install ERESOLVE could not resolve peer dependency after upgrading react",
+      "query_ja": "react を上げたら npm install が ERESOLVE で止まる",
+      "eiwa_style": [
+        {
+          "text": "installing dependencies with {0} after moving {1} to its next major version",
+          "symbols": [
+            "npm install",
+            "react"
+          ]
+        },
+        {
+          "text": "running {0} in a project whose plugins declare peer dependencies on an older {1}",
+          "symbols": [
+            "npm install",
+            "react"
+          ]
+        }
+      ],
+      "query_hard": "the package installer refuses to finish after a major version bump of the UI framework because plugins still expect the old one"
+    },
+    {
+      "id": "node-eaddrinuse",
+      "twin": "node-ipv6-localhost",
+      "record": {
+        "text": "restarting a Node.js development server on port {0} while the previous server process is still running",
+        "symbols": [
+          "3000"
+        ]
+      },
+      "paraphrases": [
+        "A dev server written in Node fails at startup with EADDRINUSE since an older instance still listens on the same port.",
+        "relaunching the local web server of a project after an earlier run had not exited, so binding the port was refused",
+        "node server listen EADDRINUSE :::3000 old process still running"
+      ],
+      "query_en": "Error: listen EADDRINUSE address already in use when starting node server",
+      "query_ja": "Node のサーバーを起動すると EADDRINUSE でポートが使用中と言われる",
+      "eiwa_style": [
+        {
+          "text": "starting a Node.js dev server on port {0} while an earlier instance is still running",
+          "symbols": [
+            "3000"
+          ]
+        },
+        {
+          "text": "relaunching a local Node.js server on port {0} before the old process has exited",
+          "symbols": [
+            "3000"
+          ]
+        }
+      ],
+      "query_hard": "a local web server will not start because an earlier copy of it is still holding the port"
+    },
+    {
+      "id": "node-ipv6-localhost",
+      "twin": "node-eaddrinuse",
+      "record": {
+        "text": "connecting to a local Node.js server by the name {0} when the server listens only on the IPv6 loopback address",
+        "symbols": [
+          "localhost"
+        ]
+      },
+      "paraphrases": [
+        "The browser cannot reach a Node server on the same machine because the server bound to ::1 while the client resolved localhost to 127.0.0.1.",
+        "a freshly started local web service was reachable with one loopback address but not the other, since name resolution and the listening socket disagreed about IPv4 and IPv6",
+        "node listen localhost ::1 vs 127.0.0.1 ECONNREFUSED ipv6 ipv4 mismatch"
+      ],
+      "query_en": "ECONNREFUSED connecting to localhost although the node server is running",
+      "query_ja": "Node のサーバーは起動しているのに localhost に接続すると ECONNREFUSED になる",
+      "eiwa_style": [
+        {
+          "text": "connecting to a Node.js server through {0} when the server listens on {1} only",
+          "symbols": [
+            "localhost",
+            "::1"
+          ]
+        },
+        {
+          "text": "reaching a local Node.js server by name when the client and the server use different IP versions",
+          "symbols": []
+        }
+      ],
+      "query_hard": "a running local server refuses connections when addressed by name, because client and server pick different address families"
+    },
+    {
+      "id": "git-push-non-ff",
+      "twin": "git-push-large-file",
+      "record": {
+        "text": "pushing a local branch to {0} when the remote branch has commits the local branch does not have",
+        "symbols": [
+          "GitHub"
+        ]
+      },
+      "paraphrases": [
+        "git push is rejected as non-fast-forward because someone else pushed to the same branch first.",
+        "sending local commits to the hosted repository failed, since the remote side had moved ahead and the histories had diverged",
+        "git push rejected (fetch first) non-fast-forward, remote contains work not present locally"
+      ],
+      "query_en": "git push rejected because the remote contains work that I do not have locally",
+      "query_ja": "git push がリモートに新しいコミットがあると言われて拒否される",
+      "eiwa_style": [
+        {
+          "text": "pushing to a branch on {0} that received commits from someone else since the last fetch",
+          "symbols": [
+            "GitHub"
+          ]
+        },
+        {
+          "text": "running {0} when the remote branch has moved ahead of the local branch",
+          "symbols": [
+            "git push"
+          ]
+        }
+      ],
+      "query_hard": "sending commits to the shared repository is refused because changes from a teammate arrived there first"
+    },
+    {
+      "id": "git-push-large-file",
+      "twin": "git-push-non-ff",
+      "record": {
+        "text": "pushing a commit to {0} that contains a file larger than {1}",
+        "symbols": [
+          "GitHub",
+          "100 MB"
+        ]
+      },
+      "paraphrases": [
+        "A push to GitHub fails because one committed file exceeds the size limit for a single file.",
+        "uploading local history to the hosted repository was refused by a pre-receive hook that rejects oversized binary blobs",
+        "git push GH001 large files detected, file exceeds 100 MB limit"
+      ],
+      "query_en": "GitHub rejects push because a file is too large",
+      "query_ja": "GitHub に push すると大きなファイルがあると言われて拒否される",
+      "eiwa_style": [
+        {
+          "text": "pushing a commit that includes a file over {0} to {1}",
+          "symbols": [
+            "100 MB",
+            "GitHub"
+          ]
+        },
+        {
+          "text": "running {0} to {1} with a large binary file in the history",
+          "symbols": [
+            "git push",
+            "GitHub"
+          ]
+        }
+      ],
+      "query_hard": "the code hosting site refuses an upload because one of the committed files is too big"
+    },
+    {
+      "id": "gh-api-rate-limit",
+      "twin": "gh-api-private-404",
+      "record": {
+        "text": "calling the {0} REST API without authentication many times in one hour",
+        "symbols": [
+          "GitHub"
+        ]
+      },
+      "paraphrases": [
+        "Unauthenticated requests to api.github.com start returning 403 with an API rate limit exceeded message after about sixty calls.",
+        "a script polling the public REST endpoints of the code-hosting service with no token was cut off once its hourly request quota ran out",
+        "api.github.com 403 rate limit exceeded unauthenticated 60 per hour X-RateLimit-Remaining 0"
+      ],
+      "query_en": "GitHub API returns 403 API rate limit exceeded",
+      "query_ja": "GitHub の API を叩くと rate limit exceeded の 403 が返る",
+      "eiwa_style": [
+        {
+          "text": "polling the {0} REST API without a token from a script",
+          "symbols": [
+            "GitHub"
+          ]
+        },
+        {
+          "text": "sending many unauthenticated requests to {0} within one hour",
+          "symbols": [
+            "api.github.com"
+          ]
+        }
+      ],
+      "query_hard": "the API of the code hosting service stops answering an anonymous script after too many calls within the hour"
+    },
+    {
+      "id": "gh-api-private-404",
+      "twin": "gh-api-rate-limit",
+      "record": {
+        "text": "reading a private repository through the {0} REST API with a token that lacks the needed scope",
+        "symbols": [
+          "GitHub"
+        ]
+      },
+      "paraphrases": [
+        "Requests for a private repo on api.github.com return 404 Not Found instead of 403 when the token has no repo permission.",
+        "a script with an under-privileged access token asked the REST endpoints of the code-hosting service for an internal project and was told the project did not exist",
+        "api.github.com 404 private repository, token missing repo scope (fine-grained permissions)"
+      ],
+      "query_en": "GitHub API returns 404 for a repository that exists",
+      "query_ja": "存在するはずの private リポジトリが GitHub API で 404 になる",
+      "eiwa_style": [
+        {
+          "text": "fetching a private repository from the {0} REST API with a token without the {1} scope",
+          "symbols": [
+            "GitHub",
+            "repo"
+          ]
+        },
+        {
+          "text": "requesting a private repository from {0} with an access token that has too few permissions",
+          "symbols": [
+            "api.github.com"
+          ]
+        }
+      ],
+      "query_hard": "the API of the code hosting service claims that a hidden project does not exist when the access key is missing a permission"
+    },
+    {
+      "id": "py-csv-cp932",
+      "twin": "py-csv-blank-lines",
+      "record": {
+        "text": "reading a CSV file exported from {0} on a Japanese Windows system with {1}",
+        "symbols": [
+          "Excel",
+          "pandas.read_csv"
+        ]
+      },
+      "paraphrases": [
+        "Python fails with UnicodeDecodeError when loading a spreadsheet export that was saved in the Shift_JIS code page.",
+        "loading a comma-separated file produced by a spreadsheet application on a Japanese-locale PC, and the default UTF-8 decoding choked on the first non-ASCII byte",
+        "pandas read_csv UnicodeDecodeError utf-8 codec cannot decode byte 0x83, cp932 Excel CSV"
+      ],
+      "query_en": "UnicodeDecodeError when reading an Excel CSV with pandas",
+      "query_ja": "Excel で保存した CSV を pandas で読むと UnicodeDecodeError になる",
+      "eiwa_style": [
+        {
+          "text": "loading a CSV file saved by {0} on Japanese Windows with {1}",
+          "symbols": [
+            "Excel",
+            "pandas"
+          ]
+        },
+        {
+          "text": "reading a spreadsheet export in {0} encoding with {1} and the default encoding",
+          "symbols": [
+            "Shift_JIS",
+            "pandas.read_csv"
+          ]
+        }
+      ],
+      "query_hard": "a spreadsheet export from a Japanese PC cannot be loaded by a data analysis library because of its text encoding"
+    },
+    {
+      "id": "py-csv-blank-lines",
+      "twin": "py-csv-cp932",
+      "record": {
+        "text": "writing rows with {0} to a file opened without {1} on Windows",
+        "symbols": [
+          "csv.writer",
+          "newline=''"
+        ]
+      },
+      "paraphrases": [
+        "On Windows, a CSV produced by the csv module of Python has an empty line after every row.",
+        "exporting tabular data from a Python script on a Windows host gave a file in which each record was followed by an extra blank line, due to doubled line endings",
+        "python csv writer extra blank lines between rows on windows, CR CR LF"
+      ],
+      "query_en": "Python csv writer adds blank lines between rows on Windows",
+      "query_ja": "Windows で Python の csv.writer で書くと行の間に空行が入る",
+      "eiwa_style": [
+        {
+          "text": "writing a CSV file on Windows with {0} without passing {1} to {2}",
+          "symbols": [
+            "csv.writer",
+            "newline=''",
+            "open"
+          ]
+        },
+        {
+          "text": "exporting rows to a CSV file from Python on Windows with the {0} module",
+          "symbols": [
+            "csv"
+          ]
+        }
+      ],
+      "query_hard": "a table written by a Python script on Windows shows an empty line between every line of data"
+    },
+    {
+      "id": "docker-host-localhost",
+      "twin": "docker-build-context",
+      "record": {
+        "text": "calling a service that runs on the host machine from inside a {0} container by using {1}",
+        "symbols": [
+          "Docker",
+          "localhost"
+        ]
+      },
+      "paraphrases": [
+        "Inside a Docker container, localhost refers to the container itself, so a database running on the host is unreachable that way.",
+        "a containerized app tried to reach an API served on the machine of the developer through the loopback name and got connection refused",
+        "docker container connect to host service via localhost: connection refused, host.docker.internal"
+      ],
+      "query_en": "how to reach a service on the host from a docker container",
+      "query_ja": "Docker コンテナの中からホストのサービスに localhost で繋がらない",
+      "eiwa_style": [
+        {
+          "text": "connecting from a {0} container to a service on the host machine through {1}",
+          "symbols": [
+            "Docker",
+            "localhost"
+          ]
+        },
+        {
+          "text": "reaching a database that runs on the host from inside a {0} container",
+          "symbols": [
+            "Docker"
+          ]
+        }
+      ],
+      "query_hard": "a program in a container cannot reach a database on the same physical computer through the loopback name"
+    },
+    {
+      "id": "docker-build-context",
+      "twin": "docker-host-localhost",
+      "record": {
+        "text": "building a {0} image for a Node.js project whose directory contains a large {1} folder",
+        "symbols": [
+          "Docker",
+          "node_modules"
+        ]
+      },
+      "paraphrases": [
+        "docker build spends minutes sending a huge build context because there is no .dockerignore excluding node_modules.",
+        "creating a container image took very long before any step ran, because the entire project tree including installed dependencies was uploaded to the daemon",
+        "docker build slow: sending build context to Docker daemon 1.2GB, node_modules, .dockerignore"
+      ],
+      "query_en": "docker build is very slow at sending build context",
+      "query_ja": "docker build で build context の送信がとても遅い",
+      "eiwa_style": [
+        {
+          "text": "running {0} in a Node.js project directory with a large {1} folder and no {2}",
+          "symbols": [
+            "docker build",
+            "node_modules",
+            ".dockerignore"
+          ]
+        },
+        {
+          "text": "building a container image with {0} from a project folder that includes installed dependencies",
+          "symbols": [
+            "Docker"
+          ]
+        }
+      ],
+      "query_hard": "building a container image waits a long time before the first step because the whole folder with installed packages is sent"
+    },
+    {
+      "id": "cron-path",
+      "twin": "systemd-crlf-envfile",
+      "record": {
+        "text": "running a shell script from {0} that works when started by hand in an interactive shell",
+        "symbols": [
+          "cron"
+        ]
+      },
+      "paraphrases": [
+        "A crontab entry fails with command not found because cron runs jobs with a minimal PATH.",
+        "a scheduled nightly job could not locate tools that resolved fine in a login session, since the scheduler did not load the profile of the user",
+        "cron job command not found, PATH=/usr/bin:/bin, works manually"
+      ],
+      "query_en": "script works manually but fails when run from cron",
+      "query_ja": "手動では動くスクリプトが cron から実行すると失敗する",
+      "eiwa_style": [
+        {
+          "text": "scheduling a shell script with {0} that runs fine from an interactive shell",
+          "symbols": [
+            "cron"
+          ]
+        },
+        {
+          "text": "running a script as a {0} job that calls tools found through the login {1}",
+          "symbols": [
+            "cron",
+            "PATH"
+          ]
+        }
+      ],
+      "query_hard": "a nightly scheduled job cannot find programs that work fine when typed in a terminal"
+    },
+    {
+      "id": "systemd-crlf-envfile",
+      "twin": "cron-path",
+      "record": {
+        "text": "starting a {0} service whose {1} was edited on Windows",
+        "symbols": [
+          "systemd",
+          "EnvironmentFile"
+        ]
+      },
+      "paraphrases": [
+        "A systemd unit reads environment variables from a file with CRLF line endings, so each value ends with a carriage return.",
+        "a Linux service could not authenticate after deployment, because the variables file had been saved on a Windows PC and every value carried an invisible trailing character",
+        "systemd EnvironmentFile CRLF, carriage return at end of values, Windows line endings, service fails"
+      ],
+      "query_en": "systemd service environment variable has a trailing carriage return",
+      "query_ja": "systemd の EnvironmentFile の値の末尾に改行コードが残ってサービスが失敗する",
+      "eiwa_style": [
+        {
+          "text": "running a {0} unit that reads an {1} saved with Windows line endings",
+          "symbols": [
+            "systemd",
+            "EnvironmentFile"
+          ]
+        },
+        {
+          "text": "starting a Linux service whose environment file was written on Windows",
+          "symbols": []
+        }
+      ],
+      "query_hard": "a Linux background service reads settings that each end with an invisible character because the file was saved on Windows"
+    },
+    {
+      "id": "http-429-retry",
+      "twin": "http-auth-redirect",
+      "record": {
+        "text": "calling a public HTTP API that answers {0} with a {1} header from a client that retries at once",
+        "symbols": [
+          "429 Too Many Requests",
+          "Retry-After"
+        ]
+      },
+      "paraphrases": [
+        "A client hammering a rate-limited web API ignores the Retry-After header, and the server extends the block.",
+        "an integration kept resending requests immediately after being throttled by a REST service, which only lengthened the cooldown",
+        "HTTP 429 Retry-After ignored, immediate retries, rate limit backoff"
+      ],
+      "query_en": "how long to wait after HTTP 429 Too Many Requests",
+      "query_ja": "API が 429 を返したときにどれだけ待てばよいか",
+      "eiwa_style": [
+        {
+          "text": "retrying requests at once after a public HTTP API answered {0}",
+          "symbols": [
+            "429 Too Many Requests"
+          ]
+        },
+        {
+          "text": "calling a rate-limited HTTP API from a client that does not honor {0}",
+          "symbols": [
+            "Retry-After"
+          ]
+        }
+      ],
+      "query_hard": "a web service keeps blocking a client that resends requests immediately after being told to slow down"
+    },
+    {
+      "id": "http-auth-redirect",
+      "twin": "http-429-retry",
+      "record": {
+        "text": "calling an HTTP API whose endpoint redirects to another host, with the token in the {0} header",
+        "symbols": [
+          "Authorization"
+        ]
+      },
+      "paraphrases": [
+        "The HTTP client follows a redirect to a different domain and drops the Authorization header, so the API responds 401.",
+        "a request with a bearer credential was forwarded by the service to a download host, and the credential was not sent again after the hop, leading to an unauthorized error",
+        "Authorization header stripped on cross-origin redirect 301/302, then 401 Unauthorized"
+      ],
+      "query_en": "API returns 401 after a redirect even though the token is set",
+      "query_ja": "リダイレクトの後に Authorization ヘッダーが消えて 401 になる",
+      "eiwa_style": [
+        {
+          "text": "calling an HTTP API with an {0} header when the endpoint redirects to a different host",
+          "symbols": [
+            "Authorization"
+          ]
+        },
+        {
+          "text": "following a redirect to another domain from an API request that carries a bearer token",
+          "symbols": []
+        }
+      ],
+      "query_hard": "an API rejects a request as unauthorized after it was forwarded to another domain, although the key was attached"
+    },
+    {
+      "id": "robots-disallow",
+      "twin": "html-charset-meta",
+      "record": {
+        "text": "fetching a public web page with a polite crawler that reads {0} before each new host",
+        "symbols": [
+          "robots.txt"
+        ]
+      },
+      "paraphrases": [
+        "An automated fetcher skips a page because the robots.txt of the site disallows that path for all user agents.",
+        "a well-behaved scraper consulted the crawl rules of a site and declined to download the documentation page it had been asked for",
+        "robots.txt Disallow: / blocks fetch of page, User-agent: *"
+      ],
+      "query_en": "page fetch refused because robots.txt disallows it",
+      "query_ja": "robots.txt で禁止されていてページを取得できない",
+      "eiwa_style": [
+        {
+          "text": "fetching a public page with a crawler that obeys {0} on each host",
+          "symbols": [
+            "robots.txt"
+          ]
+        },
+        {
+          "text": "downloading a documentation page with a fetcher that checks {0} first",
+          "symbols": [
+            "robots.txt"
+          ]
+        }
+      ],
+      "query_hard": "a polite web crawler declines to download a page because the crawl rules of the site forbid it"
+    },
+    {
+      "id": "html-charset-meta",
+      "twin": "robots-disallow",
+      "record": {
+        "text": "decoding a fetched HTML page whose character set is declared only in a {0} tag",
+        "symbols": [
+          "meta"
+        ]
+      },
+      "paraphrases": [
+        "Text extracted from a downloaded Japanese web page is garbled because the HTTP header has no charset and the encoding is given only in the HTML head.",
+        "a page retrieved over HTTP turned into mojibake once converted to text, since the decoder assumed UTF-8 while the document announced Shift_JIS inside its markup",
+        "fetched html mojibake, charset only in meta charset, not in the Content-Type header"
+      ],
+      "query_en": "garbled text when decoding a downloaded web page",
+      "query_ja": "取得した HTML を文字列にすると文字化けする",
+      "eiwa_style": [
+        {
+          "text": "converting a fetched HTML page to text when the charset is only in a {0} tag",
+          "symbols": [
+            "meta"
+          ]
+        },
+        {
+          "text": "decoding a downloaded Japanese web page whose {0} header has no charset",
+          "symbols": [
+            "Content-Type"
+          ]
+        }
+      ],
+      "query_hard": "a downloaded Japanese web page turns into garbage characters because its encoding is only declared inside the page"
+    },
+    {
+      "id": "sqlite-busy",
+      "twin": "sqlite-no-index",
+      "record": {
+        "text": "writing to one {0} database from two processes at the same time",
+        "symbols": [
+          "SQLite"
+        ]
+      },
+      "paraphrases": [
+        "Concurrent writers to a SQLite file get SQLITE_BUSY: database is locked.",
+        "two worker programs updating the same embedded database file kept failing because each write had to wait for the lock of the other",
+        "sqlite3 database is locked, SQLITE_BUSY, concurrent writes, busy_timeout, WAL"
+      ],
+      "query_en": "SQLite database is locked error with multiple processes",
+      "query_ja": "複数のプロセスから SQLite に書くと database is locked になる",
+      "eiwa_style": [
+        {
+          "text": "writing to the same {0} database file from two processes",
+          "symbols": [
+            "SQLite"
+          ]
+        },
+        {
+          "text": "updating one {0} file from several worker processes at once",
+          "symbols": [
+            "SQLite"
+          ]
+        }
+      ],
+      "query_hard": "two programs writing to the same small embedded database file keep failing because of locking"
+    },
+    {
+      "id": "sqlite-no-index",
+      "twin": "sqlite-busy",
+      "record": {
+        "text": "running a {0} query that filters a large table on a column without an index",
+        "symbols": [
+          "SQLite"
+        ]
+      },
+      "paraphrases": [
+        "A SQLite SELECT with a WHERE clause takes seconds because EXPLAIN QUERY PLAN shows a full table scan.",
+        "a lookup in an embedded database grew slow as the table grew, since the filter column had no index and every row was read",
+        "sqlite slow query, SCAN TABLE, no index on the WHERE column, EXPLAIN QUERY PLAN"
+      ],
+      "query_en": "SQLite query is slow on a big table",
+      "query_ja": "SQLite のクエリが大きなテーブルで遅い",
+      "eiwa_style": [
+        {
+          "text": "filtering a large {0} table on a column that has no index",
+          "symbols": [
+            "SQLite"
+          ]
+        },
+        {
+          "text": "running a {0} SELECT with a WHERE clause on an unindexed column of a big table",
+          "symbols": [
+            "SQLite"
+          ]
+        }
+      ],
+      "query_hard": "a lookup in a small embedded database gets slower as the table grows, because every row is checked"
+    }
+  ]
+}
