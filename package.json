@@ -2,6 +2,7 @@
   "name": "eiwa",
   "version": "0.0.1",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "A shared memory tree for AI agents: records of what agents observed, with evidence fixed by hash.",
   "engines": {
